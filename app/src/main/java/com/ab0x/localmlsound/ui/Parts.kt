@@ -54,7 +54,7 @@ import kotlin.math.roundToInt
 fun f1(x: Float) = String.format(Locale.US, "%.1f", x)
 fun f2(x: Float) = String.format(Locale.US, "%.2f", x)
 fun clock(s: Float) = String.format(Locale.US, "%d:%02d", (s / 60).toInt(), (s % 60).toInt())
-fun ms(v: Long) = if (v >= 1000) "${f1(v / 1000f)} s" else "$v ms"
+fun ms(v: Long) = "\u2066" + (if (v >= 1000) "${f1(v / 1000f)} s" else "$v ms") + "\u2069" // keeps number and unit in order inside Arabic
 fun toast(s: String) = Toast.makeText(App.ctx, s, Toast.LENGTH_SHORT).show()
 fun copyText(c: Context, s: String) { c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("text", s)); toast(tr("Copied", "تم النسخ")) }
 fun openUrl(c: Context, u: String) { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: ActivityNotFoundException) { toast(tr("No browser found", "لا يوجد متصفح")) } }
@@ -70,7 +70,7 @@ val TextStyle.auto get() = copy(textDirection = TextDirection.Content)
     Column(modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(color).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = body)
 
 @Composable fun H(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = MaterialTheme.typography.titleMedium)
-@Composable fun Dim(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = MaterialTheme.typography.bodySmall.auto, color = MaterialTheme.colorScheme.onSurfaceVariant)
+@Composable fun Dim(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable fun Tag(text: String, bg: Color = MaterialTheme.colorScheme.secondaryContainer, fg: Color = MaterialTheme.colorScheme.onSecondaryContainer) =
     Text(text, Modifier.clip(MaterialTheme.shapes.small).background(bg).padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)

@@ -120,9 +120,12 @@ object Engines {
                 Engine.WHISPER -> if (lang == "auto") s.setOption("language_candidates", "ar,en") else s.setOption("language", lang)
                 else -> {}
             }
-            s.acceptWaveform(samples, 16000); rec.decode(s); return rec.getResult(s).text.trim()
+            s.acceptWaveform(samples, 16000); rec.decode(s); return tidy(rec.getResult(s).text)
         } finally { s.release() }
     }
+
+    /** Some models leave word-piece marks or a few random vowel signs in their Arabic. */
+    fun tidy(t: String) = TextTools.strip(t.replace('\u2581', ' ')).replace(Regex("\\s+"), " ").trim()
 
     fun vad(maxSpeech: Float) = Vad(App.ctx.assets, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = "silero_vad.onnx", threshold = 0.45f, minSilenceDuration = 0.35f, minSpeechDuration = 0.2f, maxSpeechDuration = maxSpeech), numThreads = 1))
 

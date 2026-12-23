@@ -196,10 +196,10 @@ object Listen {
         var s: OnlineStream = make(); var fed = 0L; var segStart = 0f; var partial = ""
         fun make() = r.createStream().also { it.setOption("language", lang) }
         fun feed(x: FloatArray, on: (Seg) -> Unit) {
-            s.acceptWaveform(x, 16000); fed += x.size; while (r.isReady(s)) r.decode(s); partial = r.getResult(s).text.trim()
+            s.acceptWaveform(x, 16000); fed += x.size; while (r.isReady(s)) r.decode(s); partial = Engines.tidy(r.getResult(s).text)
             if (r.isEndpoint(s)) { if (partial.isNotEmpty()) on(Seg(segStart, fed / 16000f, partial)); partial = ""; segStart = fed / 16000f; r.reset(s) }
         }
-        fun finish(on: (Seg) -> Unit) { val end = fed / 16000f; s.acceptWaveform(FloatArray(16000), 16000); s.inputFinished(); while (r.isReady(s)) r.decode(s); val t = r.getResult(s).text.trim(); if (t.isNotEmpty()) on(Seg(segStart, end, t)); s.release() }
+        fun finish(on: (Seg) -> Unit) { val end = fed / 16000f; s.acceptWaveform(FloatArray(16000), 16000); s.inputFinished(); while (r.isReady(s)) r.decode(s); val t = Engines.tidy(r.getResult(s).text); if (t.isNotEmpty()) on(Seg(segStart, end, t)); s.release() }
     }
 
     /** Seconds between the newest sound heard and the words on screen. */

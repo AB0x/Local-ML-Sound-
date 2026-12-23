@@ -42,6 +42,7 @@ object Nav {
 
 @Composable fun Root() {
     val keep = rememberSaveableStateHolder()
+    CrashDialog()
     Scaffold(bottomBar = {
         val c = MaterialTheme.colorScheme
         Row(Modifier.fillMaxWidth().background(c.surfaceContainer).navigationBarsPadding().padding(horizontal = 4.dp).selectableGroup(), horizontalArrangement = Arrangement.Center) {

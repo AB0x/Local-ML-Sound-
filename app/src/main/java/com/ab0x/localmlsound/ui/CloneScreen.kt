@@ -75,10 +75,10 @@ private object Draft { var pcm by mutableStateOf<Pcm?>(null); var original: Pcm?
 
     Library.voices.firstOrNull { it.id == Prefs.voiceId }?.let { v -> Panel {
         H(tr("Change the voice of a recording", "غيّر صوت تسجيل")); Dim(tr("The words and timing stay, the voice becomes “${v.name}”. Pick one of your files:", "تبقى الكلمات والتوقيت، ويصبح الصوت «${v.name}». اختر أحد ملفاتك:"))
-        val files = Library.items.filter { it.audio }.take(12)
+        val files = Library.sounds.take(12)
         if (files.isEmpty()) Dim(tr("You have no recordings in Files yet.", "لا توجد تسجيلات في الملفات بعد.")) else Chips { files.forEach { i -> Small(Icons.Outlined.AudioFile, i.name.take(24), !job.running && ModelStore.ready(Catalog.openvoice)) { Revoice.start(i.name, v, Prefs.threads) { Wav.read(i.file) } } } }
         if (job.running) { LinearProgressIndicator({ job.progress }, Modifier.fillMaxWidth(), drawStopIndicator = {}); TextButton({ job.cancel = true }) { Text(tr("Stop", "إيقاف")) } }
-        job.error?.let { Oops(it) }; Revoice.file?.takeIf { it.exists() }?.let { f -> H(f.nameWithoutExtension); PlayBar("revoice", remember(f) { Wav.read(f) }) }
+        job.error?.let { Oops(it) }; Revoice.result?.let { x -> H(Revoice.file?.nameWithoutExtension ?: v.name); PlayBar("revoice", x); SaveLine(Revoice.file, v.name, "OpenVoice", if (Revoice.file == null) x else null) }
     }; job.stats?.let { Tech(it) } }
     Fold(tr("Ways to clone on this phone", "طرق الاستنساخ على هذا الهاتف")) {
         listOf("OpenVoice V2" to tr("Arabic and English. Speaks with a normal voice first, then swaps the tone colour. Copies how the voice sounds, not the accent or rhythm.", "عربي وإنجليزي. ينطق أولًا بصوت عادي ثم يبدّل لون الصوت. ينسخ طابع الصوت، لا اللهجة ولا الإيقاع."),

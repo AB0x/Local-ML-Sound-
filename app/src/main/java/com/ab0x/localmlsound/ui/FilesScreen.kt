@@ -28,21 +28,37 @@ import java.util.Date
 
 @Composable fun FilesScreen() { val e = Nav.editing; if (e != null) key(e.key) { if (e.audio) AudioEditor(e) else TextEditor(e) } else FileList() }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun FileList() {
-    val ctx = LocalContext.current; var kind by rememberSaveable { mutableStateOf("all") }; var q by rememberSaveable { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }; val sel = remember { mutableStateListOf<String>() }
+    val ctx = LocalContext.current; var recent by rememberSaveable { mutableStateOf(false) }; var kind by rememberSaveable { mutableStateOf("all") }; var q by rememberSaveable { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }; val sel = remember { mutableStateListOf<String>() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { us -> if (us.isNotEmpty()) { busy = true; err = null; App.scope.launch { us.forEach { u -> try { withContext(Dispatchers.IO) { Library.import(ctx, u) } } catch (e: Exception) { err = e.message } }; busy = false } } }
     Page(tr("Files", "الملفات"), tr("${Library.items.size} files · ${ModelStore.mb(remember(Library.items) { Library.bytes() })}", "${Library.items.size} ملفًا · ${ModelStore.mb(remember(Library.items) { Library.bytes() })}"), {
         Act(Icons.AutoMirrored.Outlined.NoteAdd, tr("New text", "نص جديد")) { val f = Library.saveText(tr("New text", "نص جديد"), ""); Library.items.firstOrNull { it.file == f }?.let(Nav::edit) }
         Act(Icons.Outlined.FileOpen, tr("Import", "استيراد"), !busy) { pick.launch(arrayOf("audio/*", "video/*", "text/*", "application/x-subrip")) } }) {
-        Chips { listOf("all" to tr("All", "الكل"), "audio" to tr("Audio", "صوت"), "text" to tr("Text", "نص")).forEach { (k, t) -> Pick(t, kind == k) { kind = k } } }
-        if (Library.items.size > 6) OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text(tr("Search files", "ابحث في الملفات")) }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) }, textStyle = MaterialTheme.typography.bodyLarge.auto)
+        LaunchedEffect(Unit) { Library.refresh() }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            SegmentedButton(!recent, { recent = false; sel.clear() }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(tr("Saved", "محفوظة") + " (${Library.items.size})") }
+            SegmentedButton(recent, { recent = true; sel.clear() }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(tr("Recent tests", "تجارب حديثة") + " (${Library.recent.size})") } }
+        if (Prefs.movedToRecent > 0) Panel(color = MaterialTheme.colorScheme.primaryContainer) { Dim(tr("${Prefs.movedToRecent} test sounds from the old version are now in Recent tests. Save the ones you want before they are deleted.", "نُقل ${Prefs.movedToRecent} من الأصوات التجريبية من الإصدار السابق إلى «تجارب حديثة». احفظ ما تريده قبل حذفه.")); TextButton({ Prefs.movedToRecent = 0 }) { Text(tr("OK", "حسنًا")) } }
+        if (recent) KeepSetting()
+        if (!recent) Chips { listOf("all" to tr("All", "الكل"), "audio" to tr("Audio", "صوت"), "text" to tr("Text", "نص")).forEach { (k, t) -> Pick(t, kind == k) { kind = k } } }
+        if ((if (recent) Library.recent else Library.items).size > 6) OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text(tr("Search files", "ابحث في الملفات")) }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) }, textStyle = MaterialTheme.typography.bodyLarge.auto)
         if (busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); Dim(tr("Importing", "جارٍ الاستيراد")) }
         err?.let { Oops(it) }
         if (sel.size > 1) Panel { Dim(tr("${sel.size} recordings selected, joined in the order you picked them", "${sel.size} تسجيلات محددة، تُدمج بترتيب اختيارك")); Row { Button({ val fs = sel.toList(); sel.clear(); busy = true; App.scope.launch(Dispatchers.IO) { runCatching { Library.saveAudio(tr("Joined ", "مدمج ") + Library.stamp(), Pcm.concat(fs.map { Wav.read(java.io.File(it)) })) }.onFailure { err = it.message }; busy = false } }) { Icon(Icons.AutoMirrored.Outlined.MergeType, null); Spacer(Modifier.width(8.dp)); Text(tr("Join", "دمج")) }; TextButton({ sel.clear() }) { Text(tr("Cancel", "إلغاء")) } } }
-        val list = Library.items.filter { (kind == "all" || (kind == "audio") == it.audio) && (q.isBlank() || it.name.contains(q, true)) }
-        if (list.isEmpty()) Panel { H(tr("Nothing here yet", "لا يوجد شيء هنا بعد")); Dim(tr("Speech you create is saved here. You can also import audio, video or text files.", "يُحفظ هنا الكلام الذي تولّده. يمكنك أيضًا استيراد ملفات صوت أو فيديو أو نص.")); Row { FilledTonalButton({ pick.launch(arrayOf("audio/*", "video/*", "text/*")) }) { Text(tr("Import a file", "استورد ملفًا")) } } }
+        val list = (if (recent) Library.recent else Library.items).filter { (recent || kind == "all" || (kind == "audio") == it.audio) && (q.isBlank() || it.name.contains(q, true)) }
+        if (list.isEmpty()) Panel { H(if (recent) tr("No test sounds", "لا توجد أصوات تجريبية") else tr("Nothing saved yet", "لا يوجد شيء محفوظ بعد")); if (recent) { Dim(tr("Every sound you create in Speak or Clone appears here first.", "كل صوت تولّده في النطق أو الاستنساخ يظهر هنا أولًا.")); return@Panel }; Dim(tr("Tap “Save permanently” on a sound you like, or import audio, video or text files.", "اضغط «حفظ دائم» على الصوت الذي يعجبك، أو استورد ملفات صوت أو فيديو أو نص.")); Row { FilledTonalButton({ pick.launch(arrayOf("audio/*", "video/*", "text/*")) }) { Text(tr("Import a file", "استورد ملفًا")) } } }
         list.forEach { i -> key(i.key) { FileRow(i, i.key in sel) { if (i.key in sel) sel.remove(i.key) else sel.add(i.key) } } }
     }
+}
+
+/** How long tests are stored, in plain choices. Choosing a shorter time asks first when that deletes something now. */
+@Composable private fun KeepSetting() { var want by remember { mutableIntStateOf(-1) }; var wipe by remember { mutableStateOf(false) }
+    Panel { Dim(tr("Sounds you create while trying things out. They are deleted by themselves unless you save them.", "أصوات تولّدها أثناء التجربة. تُحذف تلقائيًا ما لم تحفظها.")); Text(tr("Delete tests after", "حذف التجارب بعد"), style = MaterialTheme.typography.titleSmall)
+        Chips { listOf(1 to tr("1 day", "يوم"), 2 to tr("2 days", "يومين"), 7 to tr("1 week", "أسبوع"), 0 to tr("Don't store tests", "لا تخزّن التجارب")).forEach { (d, t) -> Pick(t, Prefs.keepDays == d) { if (Library.expiredIf(d) > 0) want = d else Prefs.keepDays = d } } }
+        if (Library.recent.isNotEmpty()) TextButton({ wipe = true }, contentPadding = PaddingValues(0.dp)) { Text(tr("Delete all ${Library.recent.size} tests now", "حذف كل التجارب الآن (${Library.recent.size})")) } }
+    if (want >= 0) Ask(tr("Delete ${Library.expiredIf(want)} tests now?", "حذف ${Library.expiredIf(want)} من التجارب الآن؟"), tr("They are older than the time you chose.", "لأنها أقدم من المدة التي اخترتها."), tr("Delete", "حذف"), { want = -1 }) { Prefs.keepDays = want; Library.refresh() }
+    if (wipe) Ask(tr("Delete all tests?", "حذف كل التجارب؟"), tr("Your saved files stay.", "ستبقى ملفاتك المحفوظة."), tr("Delete", "حذف"), { wipe = false }) { App.player.stop(); Library.clearRecent() }
 }
 
 @Composable private fun FileRow(i: Item, selected: Boolean, toggle: () -> Unit) {
@@ -50,14 +66,15 @@ import java.util.Date
     Panel(color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = { Nav.edit(i) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (i.audio) FilledTonalIconButton({ if (on) p.stop() else App.scope.launch { p.play(i.key, withContext(Dispatchers.IO) { Wav.read(i.file) }) } }) { Icon(if (on) Icons.Outlined.Stop else Icons.Outlined.PlayArrow, if (on) tr("Stop", "إيقاف") else tr("Play", "تشغيل")) } else Icon(Icons.Outlined.Description, null, Modifier.padding(12.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f)) { Text(i.name, style = MaterialTheme.typography.titleSmall.auto, maxLines = 2, overflow = ellipsis()); Dim(listOfNotNull(if (i.audio) clock(i.seconds) else i.file.extension.uppercase(), ModelStore.mb(i.file.length()).takeIf { i.file.length() > 100_000 }, i.note.ifBlank { null }, DateFormat.getDateInstance(DateFormat.SHORT).format(Date(i.file.lastModified()))).joinToString("  ·  ")) }
+            Column(Modifier.weight(1f)) { Text(i.name, style = MaterialTheme.typography.titleSmall.auto, maxLines = 2, overflow = ellipsis()); Dim(listOfNotNull(if (i.audio) clock(i.seconds) else i.file.extension.uppercase(), ModelStore.mb(i.file.length()).takeIf { i.file.length() > 100_000 }, i.note.ifBlank { null }, if (i.kept) DateFormat.getDateInstance(DateFormat.SHORT).format(Date(i.file.lastModified())) else leftText(i)).joinToString("  ·  ")) }
+            if (!i.kept) Act(Icons.Outlined.BookmarkAdd, tr("Save permanently", "حفظ دائم"), tint = MaterialTheme.colorScheme.primary) { runCatching { Library.keep(i) }.onSuccess { toast(tr("Saved in Files", "حُفظ في الملفات")) }.onFailure { toast(it.message ?: "Error") } }
             Box { Act(Icons.Outlined.MoreVert, tr("More", "المزيد")) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
                     @Composable fun mi(t: String, f: () -> Unit) = DropdownMenuItem({ Text(t) }, { menu = false; f() })
                     fun bg(f: () -> Unit) { App.scope.launch { runCatching { withContext(Dispatchers.IO) { f() } }.onFailure { toast(it.message ?: "Error") } } }
                     if (i.audio) { mi(if (selected) tr("Unselect", "إلغاء التحديد") else tr("Select to join", "تحديد للدمج"), toggle); mi(tr("Write as text", "تحويل إلى نص")) { val m = Catalog.find(Prefs.sttModel)?.takeIf(ModelStore::ready); if (m == null) Nav.models(Kind.STT) else { Listen.start(i.name, m, if (m.langs.size == 1) m.langs.first() else Prefs.sttLang, false, Prefs.threads) { Wav.read(i.file) }; Nav.tab = Tab.LISTEN } } }
                     else mi(tr("Read aloud", "اقرأه بصوت")) { Prefs.draft = i.file.readText(); Nav.tab = Tab.SPEAK }
-                    mi(tr("Rename", "إعادة تسمية")) { ren = true }; mi(tr("Share", "مشاركة")) { ctx.startActivity(Library.shareIntent(ctx, i.file)) }
+                    mi(if (i.kept) tr("Rename", "إعادة تسمية") else tr("Rename and save", "إعادة تسمية وحفظ")) { ren = true }; mi(tr("Share", "مشاركة")) { ctx.startActivity(Library.shareIntent(ctx, i.file)) }
                     if (i.audio) mi(tr("Share as M4A (small)", "مشاركة M4A (حجم صغير)")) { App.scope.launch { runCatching { ctx.startActivity(Library.shareIntent(ctx, withContext(Dispatchers.IO) { Library.m4a(ctx, i) })) }.onFailure { toast(it.message ?: "Error") } } }
                     mi(tr("Copy to Downloads", "نسخ إلى التنزيلات")) { bg { val r = Library.export(ctx, i.file); App.scope.launch { toast(r) } } }; mi(tr("Delete", "حذف")) { del = true }
                 } }
@@ -80,7 +97,7 @@ import java.util.Date
     LaunchedEffect(Unit) { try { pcm = withContext(Dispatchers.IO) { Wav.read(item.file) } } catch (e: Exception) { err = e.message } }
     fun edit(f: (Pcm) -> Pcm) { val old = pcm ?: return; App.player.stop(); busy = true; err = null; App.scope.launch { try { val n = withContext(Engines.thread) { f(old) }; if (n.samples.isEmpty()) err = tr("That would remove all the audio.", "سيؤدي هذا إلى حذف الصوت كله.") else { undo.add(old); if (undo.size > 12) undo.removeAt(0); redo.clear(); pcm = n; dirty = true; sel = null } } catch (e: Throwable) { err = e.message }; busy = false } }
     Editor {
-        EditorTop(item.name, dirty) { pcm?.let { Library.overwriteAudio(item.file, it); dirty = false; toast(tr("Saved", "تم الحفظ")) } }
+        EditorTop(item.name, dirty) { pcm?.let { Library.overwriteAudio(item.file, it); dirty = false; toast(tr("Saved in Files", "حُفظ في الملفات")); if (!item.kept) Nav.editing = Library.find(Library.keep(item)) } }
         err?.let { Oops(it) }; val p = pcm ?: run { if (err == null) LinearProgressIndicator(Modifier.fillMaxWidth()); return@Editor }
         val s = sel; val a = ((s?.start ?: 0f) * p.samples.size).toInt(); val b = ((s?.endInclusive ?: 1f) * p.samples.size).toInt(); val on = App.player.isPlaying("editor"); val env = remember(p) { p.envelope(400).toList() }
         Panel {
@@ -101,7 +118,7 @@ import java.util.Date
         Panel { H(tr("Join and copy", "الدمج والنسخ")); Chips { Small(Icons.Outlined.Add, tr("Add a recording at the end", "أضف تسجيلًا في النهاية"), !busy) { adding = true }; Small(Icons.Outlined.FileCopy, tr("Save as a copy", "احفظ نسخة"), !busy) { asCopy = true } } }
         Fold(tr("Sound picture (spectrogram)", "الصورة الصوتية (الطيف)")) { Spectro(p); Dim(tr("Left to right is time, bottom to top is pitch up to 8 kHz, and brighter is louder. Listening models read this picture.", "من اليسار إلى اليمين الزمن، ومن الأسفل إلى الأعلى التردد حتى 8 كيلوهرتز، والأفتح أعلى صوتًا. هذه هي الصورة التي تقرؤها نماذج الاستماع.")) }
         if (asCopy) NameDialog(tr("Save as a copy", "احفظ نسخة"), item.name, { asCopy = false }) { Library.saveAudio(it, p, item.note); toast(tr("Saved in Files", "حُفظ في الملفات")) }
-        if (adding) AlertDialog({ adding = false }, confirmButton = { TextButton({ adding = false }) { Text(tr("Cancel", "إلغاء")) } }, title = { Text(tr("Add which recording?", "أي تسجيل تضيف؟")) }, text = { Column(Modifier.verticalScrollState()) { Library.items.filter { it.audio }.forEach { o -> TextButton({ adding = false; edit { it.append(Wav.read(o.file), 200) } }, Modifier.fillMaxWidth()) { Text("${o.name} · ${clock(o.seconds)}", maxLines = 1, overflow = ellipsis()) } } } })
+        if (adding) AlertDialog({ adding = false }, confirmButton = { TextButton({ adding = false }) { Text(tr("Cancel", "إلغاء")) } }, title = { Text(tr("Add which recording?", "أي تسجيل تضيف؟")) }, text = { Column(Modifier.verticalScrollState()) { Library.sounds.forEach { o -> TextButton({ adding = false; edit { it.append(Wav.read(o.file), 200) } }, Modifier.fillMaxWidth()) { Text("${o.name} · ${clock(o.seconds)}", maxLines = 1, overflow = ellipsis()) } } } })
     }
 }
 

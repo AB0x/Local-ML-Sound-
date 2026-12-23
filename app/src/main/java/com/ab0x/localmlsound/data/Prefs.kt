@@ -37,6 +37,10 @@ object Prefs {
     var playLive by bool(true)
     var sttLang by str { "auto" }
     var draft by str { "" }
+    /** Days a test sound stays in Recent; 0 = tests are not stored at all. */
+    var keepDays by int(2)
+    /** Test sounds from version 1.0 that were moved to Recent, shown once. */
+    var movedToRecent by int(-1)
     var lessonsDone by str { "" }
 
     /** Last measured numbers of each model on this phone. */

@@ -33,7 +33,7 @@ enum class St { IDLE, RUN, DONE, SKIP }
 class Stage(val id: String, val title: () -> String, val about: () -> String) {
     var st by mutableStateOf(St.IDLE); var ms by mutableLongStateOf(0L); var out by mutableStateOf("")
     fun reset() { st = St.IDLE; ms = 0; out = "" }
-    inline fun <T> time(f: () -> T): T { st = St.RUN; val t = System.nanoTime(); try { return f() } finally { ms += (System.nanoTime() - t) / 1_000_000 } }
+    inline fun <T> time(f: () -> T): T { if (st != St.RUN) com.ab0x.localmlsound.data.Report.step("$id ${Speak.job.model}"); st = St.RUN; val t = System.nanoTime(); try { return f() } finally { ms += (System.nanoTime() - t) / 1_000_000 } }
 }
 
 data class Stats(val model: String = "", val loadMs: Long = 0, val firstMs: Long = 0, val workMs: Long = 0, val audioSec: Float = 0f, val rate: Int = 0, val ramMb: Int = 0, val threads: Int = 0, val chars: Int = 0, val device: String = "CPU") {
@@ -43,6 +43,8 @@ data class Stats(val model: String = "", val loadMs: Long = 0, val firstMs: Long
 class JobState {
     var running by mutableStateOf(false); var progress by mutableFloatStateOf(0f); var error by mutableStateOf<String?>(null)
     var stats by mutableStateOf<Stats?>(null); @Volatile var cancel = false
+    /** Model in use, for problem reports. */
+    @Volatile var model = ""
     fun begin() { running = true; progress = 0f; error = null; stats = null; cancel = false }
 }
 
@@ -84,11 +86,11 @@ object Speak {
 
     fun start(text: String, m: Model, sid: Int, speed: Float, steps: Int, threads: Int, voice: Voice?, tashkeel: Boolean, play: Boolean, save: Boolean = true) {
         if (job.running) return
-        job.begin(); stages.forEach { it.reset() }; envelope.clear(); result = null; file = null; App.player.stop(); WorkService.ensure()
+        job.begin(); job.model = m.id + (if (voice != null) " + cloned voice" else ""); stages.forEach { it.reset() }; envelope.clear(); result = null; file = null; App.player.stop(); WorkService.ensure()
         App.scope.launch(Engines.thread) {
             try {
                 val p = run(text, m, sid, speed, steps, threads, voice, tashkeel, play)
-                if (p != null && p.samples.isNotEmpty()) { result = p; if (save) file = Library.saveAudio(TextTools.strip(text).split(Regex("\\s+")).take(6).joinToString(" "), p, m.name + (voice?.let { " · ${it.name}" } ?: "")) }
+                if (p != null && p.samples.isNotEmpty()) { result = p; if (save) file = Library.saveTest(TextTools.strip(text).split(Regex("\\s+")).take(6).joinToString(" "), p, m.name + (voice?.let { " · ${it.name}" } ?: "")) }
             } catch (e: Throwable) { job.error = e.message ?: e.toString(); App.player.stop() } finally { if (play) App.player.endLive(); job.running = false }
         }
     }
@@ -159,7 +161,7 @@ object Listen {
 
     fun start(name: String, m: Model, lang: String, translate: Boolean, threads: Int, load: () -> Pcm) {
         if (job.running || live) return
-        clear(); title = name; job.begin(); WorkService.ensure()
+        clear(); title = name; job.begin(); Speak.job.model = m.id; WorkService.ensure()
         App.scope.launch(Engines.thread) { try { run(m, lang, translate, threads, load) } catch (e: Throwable) { job.error = e.message ?: e.toString() } finally { job.running = false } }
     }
 
@@ -212,7 +214,7 @@ object Listen {
     fun startLive(m: Model, lang: String, translate: Boolean, threads: Int) {
         if (job.running || live) return
         val ch = Channel<FloatArray>(Channel.UNLIMITED); val rec = App.recorder
-        clear(); title = ""; job.begin(); live = true
+        clear(); title = ""; job.begin(); Speak.job.model = m.id; live = true
         App.scope.launch(Engines.thread) {
             val r = runCatching { liveLoop(m, lang, translate, threads, ch) }
             val p = withContext(kotlinx.coroutines.Dispatchers.Main) { rec.stop() }; source = p
@@ -270,10 +272,10 @@ object Listen {
 
 /** Re-voices an existing recording. Works in ~12 s windows cut at quiet moments, so memory stays low. */
 object Revoice {
-    val job = JobState(); var file by mutableStateOf<File?>(null)
+    val job = JobState(); var file by mutableStateOf<File?>(null); var result by mutableStateOf<Pcm?>(null)
     fun start(name: String, voice: Voice, threads: Int, load: () -> Pcm) {
-        if (job.running) return; job.begin(); file = null
-        App.scope.launch(Engines.thread) { try { val t = System.nanoTime(); val p = run(load(), voice, threads); if (!job.cancel) { file = Library.saveAudio("$name · ${voice.name}", p, "OpenVoice · ${voice.name}"); job.stats = Stats("OpenVoice V2", 0, 0, (System.nanoTime() - t) / 1_000_000, p.seconds, p.rate, Engines.ramMb(), threads) } } catch (e: Throwable) { job.error = e.message ?: e.toString() } finally { job.running = false } }
+        if (job.running) return; job.begin(); file = null; result = null; com.ab0x.localmlsound.data.Report.step("voice change")
+        App.scope.launch(Engines.thread) { try { val t = System.nanoTime(); val p = run(load(), voice, threads); if (!job.cancel) { result = p; file = Library.saveTest("$name · ${voice.name}", p, "OpenVoice · ${voice.name}"); job.stats = Stats("OpenVoice V2", 0, 0, (System.nanoTime() - t) / 1_000_000, p.seconds, p.rate, Engines.ramMb(), threads) } } catch (e: Throwable) { job.error = e.message ?: e.toString() } finally { job.running = false } }
     }
     fun run(src0: Pcm, voice: Voice, threads: Int): Pcm {
         require(ModelStore.ready(Catalog.openvoice)) { tr("Download the voice changer (OpenVoice) in Models first.", "حمّل مغيّر الصوت (OpenVoice) من النماذج أولًا.") }

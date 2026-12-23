@@ -140,6 +140,9 @@ class Recorder {
     companion object { const val RATE = 16000 }
 }
 
+/** At least a quarter second, in whole 4-byte samples: Android refuses any other size (22,050 is not divisible by 4). */
+fun bufferBytes(rate: Int, min: Int) = (maxOf(min, rate) + 3) / 4 * 4
+
 /** One player for the whole app: plays files with seeking, or a live queue while speech is still being generated. */
 class Player(private val scope: CoroutineScope) {
     var key by mutableStateOf<String?>(null); private set
@@ -152,14 +155,17 @@ class Player(private val scope: CoroutineScope) {
     private fun newTrack(rate: Int) = AudioTrack.Builder()
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-        .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), rate)).setTransferMode(AudioTrack.MODE_STREAM).build()
+        .setBufferSizeInBytes(bufferBytes(rate, AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT))).setTransferMode(AudioTrack.MODE_STREAM).build()
+
+    var problem by mutableStateOf<String?>(null); private set
+    private fun open(rate: Int): AudioTrack? = try { newTrack(rate).also { track = it; it.play(); problem = null } } catch (e: Exception) { com.ab0x.localmlsound.data.Report.note("player $rate Hz", e); problem = e.message ?: "Audio output error"; playing = false; queue = null; null }
 
     fun play(k: String, p: Pcm, from: Float = 0f, to: Float = 1f) {
         stop(); if (p.samples.isEmpty()) return
         key = k; playing = true; position = from
         val a = (from * p.samples.size).toInt().coerceIn(0, p.samples.size); val e = (to * p.samples.size).toInt().coerceIn(a, p.samples.size)
         job = scope.launch(Dispatchers.IO) {
-            val t = newTrack(p.rate); track = t; t.play(); var i = a
+            val t = open(p.rate) ?: return@launch; var i = a
             try {
                 while (isActive && i < e) {
                     val n = t.write(p.samples, i, min(p.rate / 20, e - i), AudioTrack.WRITE_BLOCKING); if (n <= 0) break
@@ -176,7 +182,7 @@ class Player(private val scope: CoroutineScope) {
     fun startLive(k: String, rate: Int) {
         stop(); val q = LinkedBlockingQueue<FloatArray>(); queue = q; key = k; playing = true; position = 0f
         job = scope.launch(Dispatchers.IO) {
-            val t = newTrack(rate); track = t; t.play()
+            val t = open(rate) ?: return@launch
             try {
                 while (isActive) { val c = q.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue; if (c.isEmpty()) break
                     var i = 0; while (isActive && i < c.size) { val n = t.write(c, i, min(rate / 20, c.size - i), AudioTrack.WRITE_BLOCKING); if (n <= 0) break; i += n } }

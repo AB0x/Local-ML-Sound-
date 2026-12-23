@@ -48,10 +48,12 @@ val SAMPLE_EN = "Welcome to your local sound lab. This speech was made entirely 
         if (job.running && Speak.envelope.isNotEmpty()) Wave(Speak.envelope.toList())
         Speak.result?.let { r -> Panel {
             H(Speak.file?.nameWithoutExtension ?: tr("Result", "النتيجة")); PlayBar("tts-result", r)
-            Speak.file?.let { f -> Library.items.firstOrNull { it.file == f }?.let { i -> Chips {
+            SaveLine(Speak.file, TextTools.strip(text).split(Regex("\\s+")).take(6).joinToString(" "), job.stats?.model.orEmpty(), if (Speak.file == null) r else null)
+            Speak.file?.let { f -> Library.find(f)?.let { i -> Chips {
                 Small(Icons.Outlined.Share, tr("Share", "مشاركة")) { ctx.startActivity(Library.shareIntent(ctx, f)) }
                 Small(Icons.Outlined.ContentCut, tr("Edit", "تحرير")) { Nav.edit(i) }
-                Small(Icons.Outlined.Download, tr("To Downloads", "إلى التنزيلات")) { toast(runCatching { Library.export(ctx, f) }.getOrElse { it.message ?: "Error" }) } }; Dim(tr("Saved in Files", "محفوظ في الملفات")) } }
+                Small(Icons.Outlined.Download, tr("To Downloads", "إلى التنزيلات")) { toast(runCatching { Library.export(ctx, f) }.getOrElse { it.message ?: "Error" }) } } } }
+            App.player.problem?.let { Oops(tr("Playback problem: ", "مشكلة في التشغيل: ") + it) }
         } }
         VoiceRow(m)
         Fold(tr("Options", "خيارات")) {

@@ -228,3 +228,23 @@ fun langLabel(m: Model) = m.langs.joinToString(" + ") { if (it == "ar") tr("Arab
 private fun heat(v: Float): Int { val stops = arrayOf(0f to 0xFF071A1D.toInt(), .35f to 0xFF0A6A70.toInt(), .65f to 0xFF7FD9D2.toInt(), .85f to 0xFFFFB38A.toInt(), 1f to 0xFFFFF4EC.toInt()); var i = 0; while (i < stops.size - 2 && v > stops[i + 1].first) i++; val (a, ca) = stops[i]; val (b, cb) = stops[i + 1]; val t = ((v - a) / (b - a)).coerceIn(0f, 1f)
     fun ch(s: Int) = ((ca shr s and 255) + ((cb shr s and 255) - (ca shr s and 255)) * t).toInt() shl s
     return 0xFF shl 24 or ch(16) or ch(8) or ch(0) }
+
+/** "1 day 4 h" until a test sound is deleted. */
+fun leftText(i: com.ab0x.localmlsound.data.Item): String { val h = (com.ab0x.localmlsound.data.Library.left(i) / 3_600_000).coerceAtLeast(0); val d = h / 24
+    return when { h < 1 -> tr("deleted in less than an hour", "يُحذف خلال أقل من ساعة"); d < 1 -> tr("deleted in $h h", "يُحذف بعد $h ساعة"); else -> tr("deleted in $d d ${h % 24} h", "يُحذف بعد $d يوم و${h % 24} ساعة") } }
+
+/** Below every new sound: save it for good, or let it expire. [unsaved] is used when tests are not stored at all. */
+@Composable fun SaveLine(f: java.io.File?, name: String, note: String, unsaved: Pcm?) {
+    val lib = com.ab0x.localmlsound.data.Library; val i = f?.let(lib::find); var ask by remember(f) { mutableStateOf(false) }; var done by remember(unsaved) { mutableStateOf(false) }
+    if (i?.kept == true || done) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary); Dim(tr("Saved in Files", "محفوظ في الملفات")) }
+    else if (i != null || unsaved != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FilledTonalButton({ ask = true }) { Icon(Icons.Outlined.BookmarkAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Save permanently", "حفظ دائم")) }
+        Dim(if (i != null) tr("Test sound, ", "صوت تجريبي، ") + leftText(i) else tr("Not stored", "غير مخزّن"), Modifier.weight(1f)) }
+    if (ask) NameDialog(tr("Save permanently", "حفظ دائم"), i?.name ?: name, { ask = false }) { n -> runCatching { if (i != null) lib.keep(i, n) else { lib.saveAudio(n, unsaved!!, note); done = true } }.onSuccess { toast(tr("Saved in Files", "حُفظ في الملفات")) }.onFailure { toast(it.message ?: "Error") } }
+}
+
+/** Shown once after the app closed by itself. */
+@Composable fun CrashDialog() { val c = androidx.compose.ui.platform.LocalContext.current; val rep = com.ab0x.localmlsound.data.Report; val t = rep.lastCrash ?: return
+    AlertDialog({ rep.dismiss() }, confirmButton = { TextButton({ copyText(c, t); rep.dismiss() }) { Text(tr("Copy report", "نسخ التقرير")) } }, dismissButton = { TextButton({ rep.dismiss() }) { Text(tr("Close", "إغلاق")) } }, title = { Text(tr("The app closed by itself last time", "أُغلق التطبيق من تلقاء نفسه في المرة السابقة")) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Text(tr("This report says where. It stays on your phone unless you copy it. Paste it to the developer to get it fixed.", "يوضح هذا التقرير مكان المشكلة. يبقى على هاتفك ما لم تنسخه. أرسله إلى المطوّر لإصلاحها."), style = MaterialTheme.typography.bodyMedium)
+            Text(t, Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).verticalScroll(rememberScrollState()).padding(10.dp), style = MonoText.copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp))) } }) }

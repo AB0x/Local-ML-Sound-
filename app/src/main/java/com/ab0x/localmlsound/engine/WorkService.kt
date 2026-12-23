@@ -23,19 +23,20 @@ class WorkService : Service() {
     private var job: Job? = null
     override fun onBind(i: Intent?): IBinder? = null
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
-        try { ServiceCompat.startForeground(this, 1, note(tr("Working…", "جارٍ العمل…"), -1f), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0) } catch (e: Exception) { stopSelf(); return START_NOT_STICKY }
+        try { ServiceCompat.startForeground(this, 1, note(tr("Working…", "جارٍ العمل…"), -1f), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0) } catch (e: Exception) { com.ab0x.localmlsound.data.Report.note("service", e); stopSelf(); return START_NOT_STICKY }
+        up = true
         if (job?.isActive != true) job = App.scope.launch {
             var idle = 0
             while (idle < 3) {
                 val s = status(); if (s == null) idle++ else { idle = 0; getSystemService(NotificationManager::class.java).notify(1, note(s.first, s.second)) }
                 delay(700)
             }
-            stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+            up = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
         }
         return START_NOT_STICKY
     }
-    override fun onTimeout(startId: Int, fgsType: Int) { stopSelf() }
-    override fun onDestroy() { job?.cancel(); super.onDestroy() }
+    override fun onTimeout(startId: Int, fgsType: Int) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+    override fun onDestroy() { up = false; job?.cancel(); super.onDestroy() }
 
     private fun status(): Pair<String, Float>? {
         if (Speak.job.running) return tr("Creating speech", "جارٍ توليد الكلام") to Speak.job.progress
@@ -49,7 +50,10 @@ class WorkService : Service() {
 
     companion object {
         private const val CH = "work"
+        /** True while the service is showing progress, so it is not started a second time just as it is stopping. */
+        @Volatile private var up = false
         fun ensure() {
+            if (up) return
             val c = App.ctx; c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CH, tr("Progress", "التقدّم"), NotificationManager.IMPORTANCE_LOW))
             runCatching { c.startForegroundService(Intent(c, WorkService::class.java)) }
         }

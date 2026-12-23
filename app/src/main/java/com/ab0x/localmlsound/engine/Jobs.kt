@@ -184,10 +184,10 @@ object Listen {
         if (!job.cancel && src.seconds > 2) Prefs.setMeasured(m.id, Measured(job.stats!!.rtf, if (loadMs > 0) loadMs else Prefs.measured(m.id)?.loadMs ?: 0, job.stats!!.ramMb))
     }
 
-    /** (start sample, samples) for each stretch of speech, with 0.15 s of context on both sides. */
+    /** (start sample, samples) for each stretch of speech, with 0.35 s of context before and 0.2 s after, so soft first letters are not lost. */
     fun speech(x: FloatArray): List<Pair<Int, FloatArray>> {
         val v = Engines.vad(18f); val out = ArrayList<Pair<Int, FloatArray>>()
-        fun drain() { while (!v.empty()) { val g = v.front(); val a = (g.start.toInt() - 2400).coerceAtLeast(out.lastOrNull()?.let { it.first + it.second.size } ?: 0); val e = min(g.start.toInt() + g.samples.size + 2400, x.size); if (e > a) out += a to x.copyOfRange(a, e); v.pop() } }
+        fun drain() { while (!v.empty()) { val g = v.front(); val a = (g.start.toInt() - 5600).coerceAtLeast(out.lastOrNull()?.let { it.first + it.second.size } ?: 0); val e = min(g.start.toInt() + g.samples.size + 3200, x.size); if (e > a) out += a to x.copyOfRange(a, e); v.pop() } }
         try { var i = 0; while (i + 512 <= x.size) { v.acceptWaveform(x.copyOfRange(i, i + 512)); drain(); i += 512 }; v.flush(); drain() } finally { v.release() }
         return out
     }
@@ -238,7 +238,7 @@ object Listen {
         } else {
             rec as OfflineRecognizer; val v = Engines.vad(15f); var rest = FloatArray(0); var open = FloatArray(0); var fed = 0L; var fresh = 0; var pre = FloatArray(0); var cost = 0L
             fun read(x: FloatArray): String { val w = System.nanoTime(); val t = s("model").time { Engines.transcribe(rec, m, x, lang) }; cost = (System.nanoTime() - w) / 1_000_000; work += cost; return t }
-            fun drain() { while (!v.empty()) { val g = v.front(); val at = g.start / 16000f; val x = g.samples; v.pop(); got(Seg(at, at + x.size / 16000f, read(FloatArray(1600) + x + FloatArray(1600)))); partial = ""; open = FloatArray(0); fresh = 0 } }
+            fun drain() { while (!v.empty()) { val g = v.front(); val at = g.start / 16000f; val x = g.samples; v.pop(); /* The open buffer starts 0.4 s before the detector fired, so soft first letters are kept. */ got(Seg(at, at + x.size / 16000f, read((if (open.size >= x.size) open else x) + FloatArray(1600)))); partial = ""; open = FloatArray(0); pre = FloatArray(0); fresh = 0 } }
             s("vad").st = St.RUN
             try {
                 for (c0 in ch) {

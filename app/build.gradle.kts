@@ -16,8 +16,8 @@ android {
         applicationId = "com.ab0x.localmlsound"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abi.split(",") }
         buildConfigField("String", "SHERPA", "\"$sherpa\"")

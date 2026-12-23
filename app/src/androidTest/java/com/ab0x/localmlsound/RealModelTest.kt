@@ -32,6 +32,7 @@ class RealModelTest {
     @Test fun d_streaming() { val m = get("kroko-en"); check(en, hear(english ?: say(get("supertonic3"), en), m, "en"), 35f) }
     /** Feeds speech in real time, like a microphone, and checks that words appear before the speech is over. */
     @Test fun d_liveTranscription() { for ((id, l) in listOf("moonshine-ar" to "ar", "kroko-en" to "en")) { val m = get(id); val src = (if (l == "ar") arabic ?: say(get("supertonic3"), ar) else english ?: say(get("supertonic3"), en)).resample(16000)
+        runBlocking { withContext(Engines.thread) { Engines.stt(m, l, false, 2) } } // loading time is measured elsewhere
         val ch = kotlinx.coroutines.channels.Channel<FloatArray>(kotlinx.coroutines.channels.Channel.UNLIMITED); val seen = java.util.Collections.synchronizedList(ArrayList<Pair<Long, String>>()); val t0 = System.currentTimeMillis(); Listen.clear(); Listen.job.begin()
         val feed = kotlin.concurrent.thread { var i = 0; while (i < src.samples.size) { val e = minOf(i + 1600, src.samples.size); ch.trySend(src.samples.copyOfRange(i, e)); i = e; val due = t0 + i / 16; Thread.sleep((due - System.currentTimeMillis()).coerceAtLeast(0)); val p = Listen.partial; if (p.isNotEmpty() && p != seen.lastOrNull()?.second) seen += (System.currentTimeMillis() - t0) to p }; ch.close() }
         val st = runBlocking { withContext(Engines.thread) { Listen.liveLoop(m, l, false, 2, ch) } }; feed.join(); Listen.job.running = false

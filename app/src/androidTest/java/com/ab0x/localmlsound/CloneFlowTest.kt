@@ -16,15 +16,17 @@ class CloneFlowTest {
     private fun get(id: String) { val m = Catalog.find(id)!!; if (!ModelStore.ready(m)) { r.runOnUiThread { ModelStore.start(m) }; val t = System.currentTimeMillis(); while (!ModelStore.ready(m)) { check(System.currentTimeMillis() - t < 600_000) { "$id ${ModelStore.state[id]}" }; Thread.sleep(300) } } }
     private fun log(s: String) = android.util.Log.i("LMSTEST", s)
     private fun tap(t: String) { r.onNodeWithText(t).performScrollTo().performClick(); r.waitForIdle() }
+    /** The chip is enabled again when the background work is done. */
+    private fun idle() { r.waitUntil(90_000) { r.onAllNodes(hasText("Write the words") and isEnabled()).fetchSemanticsNodes().isNotEmpty() } }
     private fun flow(real: Boolean, model: String, text: String) {
         listOf("supertonic3", "openvoice", "whisper-base", model).forEach(::get)
         val src = runBlocking { withContext(Engines.thread) { Speak.job.begin(); Speak.run("Every morning I open the window, listen to the sounds of the city, then plan my day.", Catalog.find("supertonic3")!!, 7, 1f, 6, 2, null, false, false)!!.resample(16000).also { Speak.job.running = false } } }
         App.recorder.fake = if (real) null else src
         r.runOnUiThread { Prefs.arabicUi = false; Prefs.theme = "light"; Prefs.voiceId = ""; Prefs.ttsModel = model; Nav.tab = Tab.CLONE }; r.waitForIdle()
-        val before = Library.voices.size
+        val before = Library.voices.size; if (r.onAllNodesWithText("Start over").fetchSemanticsNodes().isNotEmpty()) tap("Start over")
         tap("Record a sample"); log("recording"); Thread.sleep(6500); r.waitForIdle(); tap("Finish"); r.waitUntil(10_000) { r.onAllNodesWithText("Save voice").fetchSemanticsNodes().isNotEmpty() }; log("draft shown")
         r.onAllNodesWithContentDescription("Play").onFirst().performScrollTo().performClick(); Thread.sleep(700)
-        if (!real) { tap("Remove noise"); Thread.sleep(3000); r.waitForIdle(); tap("Write the words"); Thread.sleep(6000); r.waitForIdle(); log("noise and words done") }
+        if (!real) { tap("Remove noise"); Thread.sleep(300); idle(); tap("Write the words"); Thread.sleep(300); idle(); log("noise and words done") }
         r.onNodeWithText("Voice name").performScrollTo().performTextInput("Me"); tap("This is my voice, or its owner agreed to this"); tap("Save voice"); r.waitUntil(10_000) { Library.voices.size > before }; log("voice saved")
         r.runOnUiThread { Prefs.draft = text; Nav.tab = Tab.SPEAK }; r.waitForIdle(); r.onNodeWithTag("speak").performScrollTo().performClick(); r.waitUntil(5_000) { Speak.job.running }; r.waitUntil(180_000) { !Speak.job.running }; r.waitForIdle()
         log("spoke error=${Speak.job.error} ${Speak.job.stats}"); assertNull(Speak.job.error); assertNotNull(Speak.result); assertNull(App.player.problem); assertTrue("plays", App.player.key == Speak.LIVE)

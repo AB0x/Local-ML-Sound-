@@ -5,7 +5,8 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk && adb install -r -g
 adb shell settings put global hide_error_dialogs 1; adb logcat -G 16M; adb logcat -c
 run() { adb shell am instrument -w -r -e class $P.$1 $P.test/androidx.test.runner.AndroidJUnitRunner | grep -vE '^INSTRUMENTATION_STATUS: (id|numtests|class|current|stream)=|STATUS_CODE: 1' | tee -a out.txt | cut -c1-600; }
 run RealModelTest; run CloneFlowTest; run ScreensTest
-adb logcat -d | grep -E 'LMSTEST|AndroidRuntime|FATAL|sherpa-onnx' | cut -c1-900 > device.log; grep LMSTEST device.log | sed 's/.*LMSTEST *: //'
-grep -E 'FATAL|AndroidRuntime' device.log | head -30
+adb shell dumpsys activity exit-info $P | grep -E 'timestamp|reason|description|pss' | head -24
+adb logcat -d | grep -E 'LMSTEST|FATAL|E AndroidRuntime|sherpa-onnx|Fatal signal|F DEBUG|lowmemorykiller.*localml|Abort message' | cut -c1-900 > device.log; grep LMSTEST device.log | sed 's/.*LMSTEST *: //'
+grep -E 'FATAL|AndroidRuntime|Fatal signal|F DEBUG|lowmemorykiller|Abort' device.log | head -60
 mkdir -p shots; adb pull /sdcard/Android/data/$P/files/shots/. shots/ >/dev/null; ls shots | wc -l
 ! grep -qE 'STATUS_CODE: -[12]|INSTRUMENTATION_FAILED|Process crashed' out.txt && [ "$(grep -c '^OK (' out.txt)" = 3 ]

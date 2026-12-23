@@ -71,7 +71,7 @@ class ModelInfo(val best: T2, val can: List<T2>, val cannot: List<T2>, private v
             "moonshine-ar" to ModelInfo("Live Arabic notes and voice messages in a quiet place" ar "الملاحظات العربية المباشرة والرسائل الصوتية في مكان هادئ",
                 listOf(live, "Understands formal Arabic well for its small size" ar "يفهم الفصحى جيدًا قياسًا إلى حجمه الصغير"), listOf("Does not understand English" ar "لا يفهم الإنجليزية", "Mistakes double when it is noisy" ar "تتضاعف الأخطاء في الضوضاء", formal, invents, noWho), noiseAr = 32),
             "moonshine-en-tiny" to ModelInfo("Quick English commands and short notes" ar "الأوامر الإنجليزية السريعة والملاحظات القصيرة",
-                listOf(live, punct, "Uses very little battery and memory" ar "يستهلك القليل من البطارية والذاكرة"), listOf(noArabicStt, "Weak in noise" ar "ضعيف في الضوضاء", invents, noWho), noiseEn = 39),
+                listOf(live, punct, "Uses the least memory of the listening models" ar "الأقل استهلاكًا للذاكرة بين نماذج الاستماع"), listOf(noArabicStt, "Weak in noise" ar "ضعيف في الضوضاء", invents, noWho), noiseEn = 39),
             "moonshine-en" to ModelInfo("Everyday English dictation in a quiet place" ar "الإملاء الإنجليزي اليومي في مكان هادئ",
                 listOf(live, punct, quiet), listOf(noArabicStt, "Weak in noise. Whisper Small or Parakeet cope better" ar "ضعيف في الضوضاء. Whisper Small أو Parakeet أفضل", noWho), noiseEn = 38),
             "kroko-en" to ModelInfo("Long live English captions: talks, calls on speaker, lectures" ar "النص المباشر الطويل بالإنجليزية: المحاضرات والمكالمات على السماعة",

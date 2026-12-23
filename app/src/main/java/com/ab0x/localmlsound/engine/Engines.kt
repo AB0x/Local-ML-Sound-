@@ -17,6 +17,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
 import com.k2fsa.sherpa.onnx.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 import java.nio.FloatBuffer
 import java.util.Random
@@ -72,10 +73,16 @@ object Engines {
         error(tr("Model file missing: ${starts[0]}. Delete the model and download it again.", "ملف ناقص في النموذج: ${starts[0]}. احذف النموذج وحمّله مرة أخرى."))
     }
 
+    private fun freeRam() = android.app.ActivityManager.MemoryInfo().also { App.ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.let { it.availMem - it.threshold }
+    /** A model takes about four times its file size while it works. When that does not fit next to the others, the idle ones are let go. */
+    private fun makeRoom(m: Model, idle: () -> Unit) { if (freeRam() < m.ram * 4 + 700_000_000) { idle(); gtcrn?.release(); gtcrn = null } }
+    /** Called when Android asks for memory back or the app is left: everything that is not working right now goes. It loads again when needed. */
+    fun trim() { App.scope.launch(thread) { if (!Speak.job.running && !Listen.job.running && !Revoice.job.running) { releaseTts(); releaseStt(); dia?.release(); dia = null; conv?.close(); conv = null; gtcrn?.release(); gtcrn = null } } }
+
     /** Loads the model if needed; returns it and the load time in ms (0 when it was already in memory). */
     fun tts(m: Model, threads: Int, speed: Float): Pair<Voicebox, Long> {
         val key = "${m.id}/$threads" + if (m.engine == Engine.MEDIAPIPE) "/$speed" else ""; tts?.let { if (it.first == key) return it.second to 0L; it.second.release(); tts = null }
-        if (m.bytes > 300_000_000) { releaseStt() }
+        makeRoom(m) { releaseStt() }
         val d = ModelStore.dir(m); val tk = File(d, "tokens.txt").path
         if (m.engine == Engine.MEDIAPIPE) { val t = System.nanoTime(); val o = GpuBox(File(d, "model.litertlm").path, KOKORO_IDS, speed); tts = key to o; return o to (System.nanoTime() - t) / 1_000_000 }
         val c = OfflineTtsModelConfig(numThreads = threads)
@@ -95,7 +102,7 @@ object Engines {
     fun stt(m: Model, lang: String, translate: Boolean, threads: Int): Pair<Any, Long> {
         val key = "${m.id}/$threads" + if (m.engine == Engine.WHISPER) "/$translate" else ""
         stt?.let { if (it.first == key) return it.second to 0L }; releaseStt()
-        if (m.bytes > 300_000_000) releaseTts()
+        makeRoom(m) { releaseTts(); conv?.close(); conv = null; dia?.release(); dia = null }
         val d = ModelStore.dir(m); val tk = d.listFiles().orEmpty().firstOrNull { it.name.endsWith("tokens.txt") }?.path.orEmpty(); val t = System.nanoTime()
         val o: Any = if (m.engine == Engine.STREAM) OnlineRecognizer(config = OnlineRecognizerConfig(
             modelConfig = OnlineModelConfig(transducer = OnlineTransducerModelConfig(d.onnx("encoder"), d.onnx("decoder"), d.onnx("joiner")), tokens = tk, numThreads = threads),
@@ -143,11 +150,11 @@ object Engines {
         return Regex("[\\u0621-\\u064A\\u0640][\\u0621-\\u0652\\u0640\\s]*").replace(text) { m -> val core = m.value.trimEnd(); (if (core.length < 2) core else o.addDiacritics(core).trim().ifEmpty { core }) + m.value.substring(core.length) }
     }
 
-    fun converter(threads: Int) = conv ?: VoiceConverter(ModelStore.dir(Catalog.openvoice), threads).also { conv = it }
+    fun converter(threads: Int) = conv ?: run { makeRoom(Catalog.openvoice) { releaseStt() }; VoiceConverter(ModelStore.dir(Catalog.openvoice), threads).also { conv = it } }
 
     fun denoise(p: Pcm): Pcm {
         val o = gtcrn ?: OfflineSpeechDenoiser(App.ctx.assets, OfflineSpeechDenoiserConfig(OfflineSpeechDenoiserModelConfig(gtcrn = OfflineSpeechDenoiserGtcrnModelConfig("gtcrn.onnx"), numThreads = 2))).also { gtcrn = it }
-        val r = o.run(p.samples, p.rate); return Pcm(r.samples, r.sampleRate)
+        val r = o.run(p.samples, p.rate); o.release(); gtcrn = null; return Pcm(r.samples, r.sampleRate)
     }
 
     fun releaseTts() { tts?.second?.release(); tts = null }
@@ -164,7 +171,7 @@ object Engines {
  */
 class VoiceConverter(dir: File, threads: Int) {
     private val env = OrtEnvironment.getEnvironment()
-    private val opt = OrtSession.SessionOptions().apply { setIntraOpNumThreads(threads) }
+    private val opt = OrtSession.SessionOptions().apply { setIntraOpNumThreads(threads); setCPUArenaAllocator(false); setMemoryPatternOptimization(false) } // give memory back after every sentence
     private val ref = env.createSession(File(dir, "ref_encoder.onnx").path, opt)
     private val conv = env.createSession(File(dir, "converter.onnx").path, opt)
     private val win = FloatArray(N) { (0.5 - 0.5 * cos(2 * PI * it / N)).toFloat() }

@@ -24,17 +24,18 @@ class CloneFlowTest {
         App.recorder.fake = if (real) null else src
         r.runOnUiThread { Prefs.arabicUi = false; Prefs.theme = "light"; Prefs.voiceId = ""; Prefs.ttsModel = model; Nav.tab = Tab.CLONE }; r.waitForIdle()
         val before = Library.voices.size; if (r.onAllNodesWithText("Start over").fetchSemanticsNodes().isNotEmpty()) tap("Start over")
-        tap("Record a sample"); log("recording"); Thread.sleep(6500); r.waitForIdle(); tap("Finish"); r.waitUntil(10_000) { r.onAllNodesWithText("Save voice").fetchSemanticsNodes().isNotEmpty() }; log("draft shown")
+        tap("Record a sample"); log("recording"); Thread.sleep(6500); r.waitForIdle(); tap("Finish"); r.waitUntil(40_000) { r.onAllNodesWithText("Save voice").fetchSemanticsNodes().isNotEmpty() }; log("draft shown")
         r.onAllNodesWithContentDescription("Play").onFirst().performScrollTo().performClick(); Thread.sleep(700)
         if (!real) { tap("Remove noise"); Thread.sleep(300); idle(); tap("Write the words"); Thread.sleep(300); idle(); log("noise and words done") }
-        r.onNodeWithText("Voice name").performScrollTo().performTextInput("Me"); tap("This is my voice, or its owner agreed to this"); tap("Save voice"); r.waitUntil(10_000) { Library.voices.size > before }; log("voice saved")
+        r.onNodeWithText("Voice name").performScrollTo().performTextInput("Me"); tap("This is my voice, or its owner agreed to this"); tap("Save voice"); r.waitUntil(40_000) { Library.voices.size > before }; log("voice saved")
         r.runOnUiThread { Prefs.draft = text; Nav.tab = Tab.SPEAK }; r.waitForIdle(); r.onNodeWithTag("speak").performScrollTo().performClick(); r.waitUntil(5_000) { Speak.job.running }; r.waitUntil(180_000) { !Speak.job.running }; r.waitForIdle()
         log("spoke error=${Speak.job.error} ${Speak.job.stats}"); assertNull(Speak.job.error); assertNotNull(Speak.result); assertNull(App.player.problem); assertTrue("plays", App.player.key == Speak.LIVE)
         val f = Speak.file!!; assertFalse(Library.find(f)!!.kept); r.onNodeWithText("Save permanently").performScrollTo().performClick(); r.onNodeWithText("Save").performClick(); r.waitUntil(5_000) { Library.find(Speak.file!!)?.kept == true }
     }
     /** Every sample rate the models use must play: 22,050 Hz closed the app in version 1.0. */
     @Test fun a_everyRatePlays() { for (rate in listOf(8000, 11025, 16000, 22050, 24000, 44100, 48000)) { val p = com.ab0x.localmlsound.audio.Pcm(FloatArray(rate / 2) { .1f * kotlin.math.sin(it * .1f) }, rate); r.runOnUiThread { App.player.startLive("r$rate", rate); App.player.push(p.samples); App.player.endLive() }; Thread.sleep(900); assertNull("live $rate", App.player.problem); r.runOnUiThread { App.player.play("p$rate", p) }; val t = System.currentTimeMillis(); while (App.player.position < .99f && System.currentTimeMillis() - t < 6000) Thread.sleep(20); assertNull("play $rate", App.player.problem); assertTrue("finished $rate at ${App.player.position}", App.player.position >= .99f) } }
-    @Test fun a_recentTestsExpire() { Prefs.keepDays = 2; val p = com.ab0x.localmlsound.audio.Pcm(FloatArray(8000), 16000); val a = Library.saveTest("old", p, "Piper Kareem")!!; val b = Library.saveTest("new", p, "Piper Kareem")!!; val c = Library.saveTest("wanted", p, "Piper Kareem")!!; val day = 86_400_000L
+    @Test fun a_recentTestsExpire() { Library.sounds.filter { it.name.startsWith("wanted") }.forEach(Library::delete)
+         Prefs.keepDays = 2; val p = com.ab0x.localmlsound.audio.Pcm(FloatArray(8000), 16000); val a = Library.saveTest("old", p, "Piper Kareem")!!; val b = Library.saveTest("new", p, "Piper Kareem")!!; val c = Library.saveTest("wanted", p, "Piper Kareem")!!; val day = 86_400_000L
         val k = Library.keep(Library.find(c)!!); assertEquals("wanted", k.nameWithoutExtension); k.setLastModified(System.currentTimeMillis() - 30 * day); a.setLastModified(System.currentTimeMillis() - 2 * day - 60_000); b.setLastModified(System.currentTimeMillis() - 2 * day + 600_000); Library.refresh()
         assertFalse(a.exists()); assertTrue(b.exists()); assertTrue(k.exists()); assertEquals("Piper Kareem", Library.find(k)!!.note)
         // Files from version 1.0: tests move to Recent with the full time, everything else stays.

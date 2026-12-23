@@ -18,6 +18,9 @@ class App : Application() {
         super.onCreate(); ctx = this; Report.init(this)
         Prefs.init(this); Library.init(this); ModelStore.init(this)
     }
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) com.ab0x.localmlsound.engine.Engines.trim() }
+
     companion object {
         lateinit var ctx: App; private set
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e ->

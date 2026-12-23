@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
@@ -15,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.ab0x.localmlsound.App
@@ -49,16 +53,17 @@ import com.ab0x.localmlsound.engine.*
             val r = App.recorder; val lv = remember { mutableStateListOf<Float>() }; LaunchedEffect(r.seconds) { lv += r.level; if (lv.size > 90) lv.removeAt(0) }
             Row { Text(clock(r.seconds), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.weight(1f)); Tag(tr("Listening", "يستمع"), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) }
             Wave(List(90 - lv.size) { 0f } + lv, live = true)
+            LiveText()
             Big(tr("Finish", "إنهاء"), Icons.Outlined.Stop, live = true) { Listen.stopLive() }
         } else if (job.running) Big(tr("Stop", "إيقاف"), Icons.Outlined.Stop, live = true) { Listen.stop() }
         else {
             Big(tr("Start speaking", "ابدأ الكلام"), Icons.Outlined.Mic, !Speak.job.running) { mic() }
             OutlinedButton({ file.launch(arrayOf("audio/*", "video/*")) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !Speak.job.running) { Icon(Icons.Outlined.AudioFile, null); Spacer(Modifier.width(8.dp)); Text(tr("Open audio or video", "افتح ملفًا صوتيًا أو فيديو")) }
-            Dim(if (m.engine == Engine.STREAM) tr("This model writes words while you speak.", "هذا النموذج يكتب الكلمات أثناء كلامك.") else tr("This model writes each sentence after a short pause.", "هذا النموذج يكتب كل جملة بعد وقفة قصيرة."))
+            Dim(tr("Words appear while you speak, and each sentence is corrected when you pause.", "تظهر الكلمات أثناء كلامك، وتُصحَّح كل جملة عند توقفك."))
         }
     }
     job.error?.let { Oops(it) }
-    if (Listen.segs.isNotEmpty() || Listen.partial.isNotEmpty()) Panel {
+    if (!Listen.live && (Listen.segs.isNotEmpty() || Listen.partial.isNotEmpty())) Panel {
         Row { H(tr("Text", "النص"), Modifier.weight(1f)); Dim(tr("Tap a line to hear it", "اضغط على السطر لسماعه")) }
         val src = Listen.source
         Listen.segs.forEach { s -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(src != null) { src?.let { App.player.play("seg${s.start}", it.slice((s.start * it.rate).toInt(), (s.end * it.rate).toInt())) } }.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { Text(clock(s.start), style = MonoText, color = MaterialTheme.colorScheme.primary); Text(s.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.auto) } }
@@ -73,4 +78,17 @@ import com.ab0x.localmlsound.engine.*
                 Small(Icons.AutoMirrored.Outlined.VolumeUp, tr("Read aloud", "اقرأه بصوت")) { Prefs.draft = Listen.text; Nav.tab = Tab.SPEAK } } }
     } else if (job.stats != null && !job.running) Dim(tr("No speech was found in this recording.", "لم يُعثر على كلام في هذا التسجيل."))
     Chain(Listen.stages, job); job.stats?.let { Tech(it) }
+}
+
+/** Live captions: finished sentences in full colour, the sentence being spoken in teal, always scrolled to the newest words. */
+@Composable private fun LiveText() {
+    val scroll = rememberScrollState(); val view = LocalView.current
+    DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
+    LaunchedEffect(Listen.segs.size, Listen.partial) { scroll.animateScrollTo(scroll.maxValue) }
+    Column(Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 340.dp).verticalScroll(scroll).testTag("live"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (Listen.segs.isEmpty() && Listen.partial.isEmpty()) Dim(if (Listen.stages[2].st == St.RUN && Listen.stages[1].st == St.IDLE) tr("Loading the model. You can already speak.", "جارٍ تحميل النموذج. يمكنك الكلام من الآن.") else tr("Say something in Arabic or English.", "قل شيئًا بالعربية أو الإنجليزية."))
+        Listen.segs.forEach { Text(it.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge.auto) }
+        if (Listen.partial.isNotEmpty()) Text(Listen.partial, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge.auto, color = MaterialTheme.colorScheme.primary)
+    }
+    if (Listen.delay > 0) Dim(tr("Each update takes ${f1(Listen.delay)} s", "كل تحديث يستغرق ${f1(Listen.delay)} ث"))
 }

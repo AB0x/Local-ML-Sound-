@@ -202,34 +202,64 @@ object Listen {
         fun finish(on: (Seg) -> Unit) { val end = fed / 16000f; s.acceptWaveform(FloatArray(16000), 16000); s.inputFinished(); while (r.isReady(s)) r.decode(s); val t = r.getResult(s).text.trim(); if (t.isNotEmpty()) on(Seg(segStart, end, t)); s.release() }
     }
 
-    /** Live microphone. Streaming models show words as you speak; the others show each sentence after a short pause. */
+    /** Seconds between the newest sound heard and the words on screen. */
+    var delay by mutableFloatStateOf(0f); private set
+
+    /**
+     * Live microphone, with words appearing while the person speaks for every model.
+     * Streaming models are built for this. The others re-read the unfinished sentence again and again, as often as the phone can keep up.
+     */
     fun startLive(m: Model, lang: String, translate: Boolean, threads: Int) {
         if (job.running || live) return
-        clear(); title = ""; job.begin(); live = true; val ch = Channel<FloatArray>(Channel.UNLIMITED); val state = App.recorder
+        val ch = Channel<FloatArray>(Channel.UNLIMITED); val rec = App.recorder
+        clear(); title = ""; job.begin(); live = true
         App.scope.launch(Engines.thread) {
-            var fail: Throwable? = null; var loadMs = 0L; var first = 0L; var work = 0L; val t0 = System.nanoTime()
-            fun got(x: Seg) { if (x.text.isNotBlank()) { if (first == 0L) first = (System.nanoTime() - t0) / 1_000_000; segs += x } }
-            try {
-                s("in").st = St.RUN; val (rec, l) = s("model").time { Engines.stt(m, lang, translate, threads) }; loadMs = l; s("model").ms = 0
-                if (rec is OnlineRecognizer) {
-                    s("vad").st = St.SKIP; val st = Streamer(rec, lang)
-                    for (c in ch) { val w = System.nanoTime(); s("model").time { st.feed(c) { got(it) } }; partial = st.partial; work += (System.nanoTime() - w) / 1_000_000 }
-                    s("model").time { st.finish { got(it) } }; partial = ""
-                } else {
-                    val v = Engines.vad(15f); var rest = FloatArray(0)
-                    fun drain() { while (!v.empty()) { val g = v.front(); val at = g.start / 16000f; val x = g.samples; v.pop(); val w = System.nanoTime(); val t = s("model").time { Engines.transcribe(rec as OfflineRecognizer, m, FloatArray(1600) + x + FloatArray(1600), lang) }; work += (System.nanoTime() - w) / 1_000_000; got(Seg(at, at + x.size / 16000f, t)) } }
-                    s("vad").st = St.RUN
-                    try { for (c in ch) { rest += c; var i = 0; while (i + 512 <= rest.size) { v.acceptWaveform(rest.copyOfRange(i, i + 512)); i += 512 }; rest = rest.copyOfRange(i, rest.size); partial = if (v.isSpeechDetected()) "…" else ""; drain() }; partial = ""; v.flush(); drain() } finally { v.release() }
-                    s("vad").st = St.DONE
-                }
-            } catch (e: Throwable) { fail = e }
-            val p = withContext(kotlinx.coroutines.Dispatchers.Main) { state.stop() }
-            source = p; s("in").apply { st = St.DONE; out = "16000 Hz" }
-            if (fail != null) job.error = fail.message ?: fail.toString() else finish(m, p, loadMs, first, work, threads)
-            live = false; job.running = false
+            val r = runCatching { liveLoop(m, lang, translate, threads, ch) }
+            val p = withContext(kotlinx.coroutines.Dispatchers.Main) { rec.stop() }; source = p
+            r.onSuccess { finish(m, p, it.loadMs, it.firstMs, it.workMs, threads) }.onFailure { job.error = it.message ?: it.toString() }
+            partial = ""; live = false; job.running = false
         }
-        state.start(App.scope, { job.error = it; ch.close() }) { ch.trySend(it) }
-        closer = { App.scope.launch { state.stop(); ch.close() } }
+        rec.start(App.scope, { job.error = it; ch.close() }) { ch.trySend(it) }
+        closer = { App.scope.launch { rec.stop(); ch.close() } }
+    }
+
+    suspend fun liveLoop(m: Model, lang: String, translate: Boolean, threads: Int, ch: Channel<FloatArray>): Stats {
+        var first = 0L; var work = 0L; val t0 = System.nanoTime(); fun mark() { if (first == 0L) first = (System.nanoTime() - t0) / 1_000_000 }
+        fun got(x: Seg) { if (x.text.isNotBlank()) { mark(); segs += x } }
+        s("in").st = St.RUN; val (rec, loadMs) = s("model").time { Engines.stt(m, lang, translate, threads) }; s("model").ms = 0; delay = 0f
+        if (rec is OnlineRecognizer) {
+            s("vad").st = St.SKIP; val st = Streamer(rec, lang)
+            for (c0 in ch) {
+                var c = c0; while (c.size < 16000) c += ch.tryReceive().getOrNull() ?: break
+                val w = System.nanoTime(); s("model").time { st.feed(c) { got(it) } }; partial = st.partial; if (partial.isNotEmpty()) mark()
+                val d = (System.nanoTime() - w) / 1_000_000; work += d; delay = d / 1000f
+            }
+            s("model").time { st.finish { got(it) } }
+        } else {
+            rec as OfflineRecognizer; val v = Engines.vad(15f); var rest = FloatArray(0); var open = FloatArray(0); var fed = 0L; var fresh = 0; var pre = FloatArray(0); var cost = 0L
+            fun read(x: FloatArray): String { val w = System.nanoTime(); val t = s("model").time { Engines.transcribe(rec, m, x, lang) }; cost = (System.nanoTime() - w) / 1_000_000; work += cost; return t }
+            fun drain() { while (!v.empty()) { val g = v.front(); val at = g.start / 16000f; val x = g.samples; v.pop(); got(Seg(at, at + x.size / 16000f, read(FloatArray(1600) + x + FloatArray(1600)))); partial = ""; open = FloatArray(0); fresh = 0 } }
+            s("vad").st = St.RUN
+            try {
+                for (c0 in ch) {
+                    var c = c0; while (true) c += ch.tryReceive().getOrNull() ?: break
+                    rest += c; var i = 0
+                    while (i + 512 <= rest.size) {
+                        val b = rest.copyOfRange(i, i + 512); v.acceptWaveform(b); i += 512; fed += 512
+                        if (v.isSpeechDetected()) { if (open.isEmpty()) { open = pre }; open += b; fresh += 512 }
+                        pre = (pre + b).let { if (it.size > 6400) it.copyOfRange(it.size - 6400, it.size) else it }
+                        drain()
+                    }
+                    rest = rest.copyOfRange(i, rest.size)
+                    // Re-read the open sentence once enough new sound arrived for the phone to keep up.
+                    if (open.isNotEmpty() && fresh >= maxOf(6400L, cost * 16 * 3 / 2)) { fresh = 0; val t = read(open + FloatArray(3200)); if (t.isNotBlank()) { partial = t; mark() }; delay = cost / 1000f }
+                }
+                v.flush(); drain()
+            } finally { v.release() }
+            s("vad").st = St.DONE
+        }
+        partial = ""; s("in").apply { st = St.DONE; out = "16000 Hz" }
+        return Stats(loadMs = loadMs, firstMs = first, workMs = work)
     }
     private var closer: (() -> Unit)? = null
     fun stopLive() { closer?.invoke(); closer = null }

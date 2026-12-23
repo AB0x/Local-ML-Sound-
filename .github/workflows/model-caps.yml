@@ -1,0 +1,15 @@
+name: Model abilities
+on: { workflow_dispatch: {}, push: { paths: ['tools/caps.py'] } }
+jobs:
+  caps:
+    strategy: { fail-fast: false, matrix: { part: [stt, tts] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: |
+          pip -q install sherpa-onnx==2.0.4 onnxruntime soundfile soxr numpy
+          pip -q install piper_phonemize -f https://k2-fsa.github.io/icefall/piper_phonemize.html
+          sudo install -d -o $USER /mnt/w; cd /mnt/w && python -u $GITHUB_WORKSPACE/tools/caps.py ${{ matrix.part }} 2>&1

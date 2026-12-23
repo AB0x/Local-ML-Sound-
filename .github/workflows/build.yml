@@ -1,8 +1,8 @@
 name: Build and test
 on:
   push:
-    branches: [main]
-    paths: ['app/**', '*.kts', 'gradle.properties', '.github/workflows/build.yml']
+    branches: [main, repro]
+    paths: ['app/**', '*.kts', 'gradle.properties', 'tools/device-test.sh', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -24,6 +24,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: LocalMLSound, path: LocalMLSound.apk }
   device:
+    strategy: { fail-fast: false, matrix: { api: [34, 36] } }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -36,7 +37,7 @@ jobs:
       - run: gradle --no-daemon -q -Pabi=x86_64 assembleDebug assembleDebugAndroidTest 2>&1 | { grep -v '^w:' || true; } ; test ${PIPESTATUS[0]} -eq 0
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_7
@@ -45,7 +46,7 @@ jobs:
           cores: 4
           script: bash tools/device-test.sh
       - name: Keep the screenshots where they can be looked at
-        if: always()
+        if: always() && matrix.api == 34
         run: |
           [ -d shots ] || exit 0
           mkdir /tmp/o && cp -r shots device.log /tmp/o/ && cd /tmp/o && git init -q -b ci-screens && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens from $GITHUB_SHA" && git push -qf https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY ci-screens

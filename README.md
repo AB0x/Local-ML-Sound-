@@ -9,7 +9,7 @@ An educational Android app that speaks, listens and clones voices **entirely on 
 | Speak | Text to speech, with live signal chain, automatic tashkeel and technical numbers |
 | Listen | Live transcription while you speak, or audio or video to text, with timestamps and SRT subtitles |
 | Clone | A voice from a 5 to 15 second sample. Works for Arabic and English |
-| Files | Recordings and texts: trim, cut, fade, volume, speed, noise removal, join, share, export |
+| Files | Saved files, and recent tests that delete themselves: trim, cut, fade, volume, speed, noise removal, join, share, export |
 | Models | 23 models with size, license, measured mistakes and Hugging Face links |
 | Learn | Ten hands-on lessons with quizzes, and a glossary |
 | About | Language, theme, device details, licenses |

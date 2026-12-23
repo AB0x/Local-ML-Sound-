@@ -191,7 +191,7 @@ fun langLabel(m: Model) = m.langs.joinToString(" + ") { if (it == "ar") tr("Arab
     if (open) ModalBottomSheet({ open = false }) { Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         H(tr("Installed models", "النماذج المثبتة"))
         ready.forEach { m -> val on = m.id == current?.id
-            Panel(color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = { pick(m); open = false }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { H(m.name); Dim(langLabel(m) + "  ·  " + tierLabel(m.tier)); Prefs.measured(m.id)?.let { Dim(tr("On this phone: RTF ", "على هذا الهاتف: RTF ") + f2(it.rtf)) } }; if (on) Icon(Icons.Outlined.Check, tr("In use", "مستخدم")) } } }
+            Panel(color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = { pick(m); open = false }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { H(m.name); Dim(langLabel(m) + "  ·  " + tierLabel(m.tier)); Text(tr("Best for: ", "الأنسب لـ: ") + ModelInfo.of(m).best.text, style = MaterialTheme.typography.bodySmall); Prefs.measured(m.id)?.let { Dim(tr("On this phone: RTF ", "على هذا الهاتف: RTF ") + f2(it.rtf)) } }; if (on) Icon(Icons.Outlined.Check, tr("In use", "مستخدم")) } } }
         OutlinedButton({ open = false; more() }, Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Download, null); Spacer(Modifier.width(8.dp)); Text(tr("Get more models", "تحميل نماذج أخرى")) } } }
 }
 

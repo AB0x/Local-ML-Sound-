@@ -20,5 +20,6 @@ class PcmTest {
     @Test fun split() { val s = TextTools.split("مرحبا بكم في المعمل. كيف حالك اليوم؟ هذا اختبار طويل."); assertEquals(3, s.size); assertTrue(TextTools.split("word ".repeat(200)).all { it.length <= 221 }); assertEquals(0, TextTools.split(" \n ").size); assertEquals("a".repeat(500), TextTools.split("a".repeat(500)).joinToString("")) }
     @Test fun arabic() { assertTrue(TextTools.arabic("مرحبا")); assertFalse(TextTools.arabic("hello")); assertEquals("كتب", TextTools.strip("كَتَبَ")); assertTrue(TextTools.marked("كَتَبَ") > .9f) }
     @Test fun audioBufferIsWholeSamples() { for (r in listOf(8000, 11025, 16000, 22050, 24000, 44100)) for (m in listOf(-2, 0, 3528, 50000)) { val b = bufferBytes(r, m); assertEquals(0, b % 4); assertTrue(b >= r) } }
+    @Test fun everyModelIsDescribed() { assertEquals(com.ab0x.localmlsound.engine.Catalog.all.map { it.id }.toSet(), com.ab0x.localmlsound.engine.ModelInfo.ids.toSet()) }
     @Test fun werScore() { assertEquals(20f, wer("a b c d e f g h i j", "a b x d e f g h i").third, .01f); assertEquals(0f, wer("", "").third, 0f) }
 }

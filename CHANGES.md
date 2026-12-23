@@ -1,10 +1,9 @@
-First version, made for the Pixel 8 (works on Android 9 or newer, 64-bit ARM).
+**Fixed: the app closed when speaking with a cloned voice** (and with the Piper voices). The recording was fine; playing the 22,050 Hz result was not.
 
-- **Speak**: Arabic and English text to voice, with 12 models, automatic tashkeel and live progress for every step
-- **Listen**: live transcription while you speak, or from audio and video files, with SRT subtitles
-- **Clone**: your own voice from a short sample, in Arabic and English
-- **Files**: edit audio and text, share and export
-- **Models**: 23 models with size, license, test results and download links
-- **Learn**: 10 hands-on lessons, in Arabic and English
+- **Files** now has two parts. *Saved* holds what you choose to keep. *Recent tests* holds sounds made while trying things out, and deletes them after 2 days. You can choose 1 day, 2 days, 1 week, or not storing tests at all
+- Test sounds from the old version move to *Recent tests*, with a full 2 days to save the ones you want
+- **Save permanently** button under every new sound
+- **Models**: every model now says what it is best for, what it can do and what it cannot, based on new tests with numbers, dates, mixed languages and noise
+- If the app ever closes by itself, it shows a report you can copy
 
-Install: download `LocalMLSound.apk`, open it and allow the installation. Then download a model in the app.
+Install over the old version: your models, voices and files stay.

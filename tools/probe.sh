@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# MediaPipe text-to-speech: which Android package, which CPU types, which Kotlin calls.
-B=https://dl.google.com/android/maven2/com/google/mediapipe/tasks-audio; V=$(curl -s $B/maven-metadata.xml | grep -oE '<version>[^<]+' | sed 's/<version>//' | sort -V | tail -1); echo "VER $V"
-curl -s $B/$V/tasks-audio-$V.pom | grep -A3 '<dependency>' | grep -E 'groupId|artifactId|version' | tr -d '\n '; echo
-curl -sL -o a.aar $B/$V/tasks-audio-$V.aar; unzip -l a.aar | grep -vE 'res/' | head -30; mkdir a; cd a; unzip -q ../a.aar; cat AndroidManifest.xml
-J='com.google.mediapipe.tasks.audio.texttospeech'; unzip -l classes.jar | grep -o 'com/google/mediapipe/tasks/audio/texttospeech/[A-Za-z$]*.class' | grep -v '\$[0-9a-z]' 
-for c in TextToSpeech TextToSpeechOptions SynthesisOptions AudioResult VoiceInfo; do javap -cp classes.jar $J.$c 2>/dev/null; done
-D=https://dl.google.com/android/maven2/com/google/mediapipe/tasks-core; W=$(curl -s $D/maven-metadata.xml | grep -oE '<version>[^<]+' | sed 's/<version>//' | sort -V | tail -1); curl -sL -o c.aar $D/$W/tasks-core-$W.aar; mkdir c; cd c; unzip -q ../c.aar; echo "CORE $W"; ls -R jni 2>/dev/null; cat AndroidManifest.xml; javap -cp classes.jar 'com.google.mediapipe.tasks.core.BaseOptions$Builder'
+# For every bundle: is the same model on Hugging Face as plain files, and how big are they?
+H=https://huggingface.co
+for b in vits-piper-ar_JO-kareem-medium vits-piper-ar_JO-SA_miro_V2-high vits-piper-ar_JO-SA_dii-high vits-piper-en_US-lessac-medium vits-piper-en_US-ryan-high nabra-82m-arabic-int8 kokoro-int8-multi-lang-v1_0 kitten-nano-en-v0_8-int8 kitten-mini-en-v0_8 sherpa-onnx-supertonic-3-tts-int8-2026-05-11 sherpa-onnx-pocket-tts-int8-2026-01-26 sherpa-onnx-zipvoice-distill-int8-zh-en-emilia sherpa-onnx-whisper-base sherpa-onnx-whisper-small sherpa-onnx-whisper-turbo sherpa-onnx-moonshine-base-ar-quantized-2026-02-27 sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27 sherpa-onnx-moonshine-base-en-quantized-2026-02-27 sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11 sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8 sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8 sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05 sherpa-onnx-cohere-transcribe-2.0-nano-int8 sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25 sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06; do
+ for o in csukuangfj csukuangfj2 k2-fsa; do t=$(curl -s "$H/api/models/$o/$b/tree/main?recursive=true"); echo "$t" | jq -e 'type=="array" and length>1' >/dev/null 2>&1 && { echo "HF $o/$b $(echo "$t" | jq -r '[.[]|select(.type=="file" and (.path|test("espeak-ng-data|test_wavs|gitattributes|README|LICENSE|MODEL_CARD|\\.py$|dict/|lexicon-(us|gb)|lexicon-zh|\\.fst$|bpe.model")|not))|"\(.path)=\(.size)"]|join(" ")')"; break; }; done || echo "NONE $b"
+done
+for u in litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm moonbox-dev/OpenVoiceV2-ONNX/resolve/main/int8/converter.onnx; do echo "HEAD $u $(curl -sIL $H/$u | grep -i '^content-length' | tail -1)"; done
+curl -sIL https://github.com/abjadai/catt/releases/download/v2/eo_model_onnx.zip | grep -i '^content-length' | tail -1
+for f in vocos_24khz.onnx; do curl -sIL https://github.com/k2-fsa/sherpa-onnx/releases/download/vocoder-models/$f | grep -i '^content-length' | tail -1; done

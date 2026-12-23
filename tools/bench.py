@@ -55,13 +55,13 @@ def whisper(n, lang):
     d = bundle("asr", f"sherpa-onnx-whisper-{n}")
     return so.OfflineRecognizer.from_whisper(f1(d,"*encoder.int8.onnx"), f1(d,"*decoder.int8.onnx"), f1(d,"*tokens.txt"), language=lang, num_threads=T)
 def trans(d, **k):
-    return so.OnlineRecognizer.from_transducer(tokens=f"{d}/tokens.txt", encoder=f1(d,"encoder*int8.onnx"), decoder=f1(d,"decoder*int8.onnx","decoder*.onnx"), joiner=f1(d,"joiner*int8.onnx","joiner*.onnx"), num_threads=T, **k)
+    return so.OnlineRecognizer.from_transducer(tokens=f"{d}/tokens.txt", encoder=f1(d,"encoder*int8.onnx","encoder*.onnx"), decoder=f1(d,"decoder*int8.onnx","decoder*.onnx"), joiner=f1(d,"joiner*int8.onnx","joiner*.onnx"), num_threads=T, **k)
 def stt():
     A = "sherpa-onnx-"
     data = {"ar": fleurs("ar_eg"), "en": fleurs("en_us")}
     def moon(n): d = bundle("asr", A+n); return so.OfflineRecognizer.from_moonshine_v2(f1(d,"encoder*"), f1(d,"decoder*"), f"{d}/tokens.txt", num_threads=T)
     def omni(l): d = bundle("asr", A+"omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05"); return so.OfflineRecognizer.from_omnilingual_asr_ctc(f1(d,"model*.onnx"), f"{d}/tokens.txt", num_threads=T)
-    def coh(l): d = bundle("asr", A+"cohere-transcribe-2.0-nano-int8"); return so.OfflineRecognizer.from_cohere_transcribe(f1(d,"encoder*onnx"), f1(d,"decoder*onnx"), f"{d}/tokens.txt", num_threads=T)
+    def coh(l): d = bundle("asr", A+"cohere-transcribe-2.0-nano-int8"); return so.OfflineRecognizer.from_cohere_transcribe(f1(d,"*encoder*onnx"), f1(d,"*decoder*onnx"), f"{d}/tokens.txt", num_threads=T)
     def qwen(l): d = bundle("asr", A+"qwen3-asr-0.6B-int8-2026-03-25"); return so.OfflineRecognizer.from_qwen3_asr(f1(d,"conv*onnx"), f1(d,"encoder*onnx"), f1(d,"decoder*onnx"), f1(d,"tokenizer"), num_threads=T)
     def para(n): d = bundle("asr", A+n); return so.OfflineRecognizer.from_transducer(f1(d,"encoder*onnx"), f1(d,"decoder*onnx"), f1(d,"joiner*onnx"), f"{d}/tokens.txt", num_threads=T, model_type="nemo_transducer")
     W = [(f"whisper-{n}", l, (lambda n=n,l=l: whisper(n,l)), off, None) for n in ("tiny","base","small","turbo") for l in ("ar","en")]
@@ -77,7 +77,9 @@ def stt():
         W += [("omnilingual-300m",l,lambda l=l: omni(l),off,None),("cohere-nano",l,lambda l=l: coh(l),off,l),("cohere-nano-auto",l,lambda l=l: coh(l),off,"auto"),("qwen3-asr",l,lambda l=l: qwen(l),off,None),
           ("nemotron-560",l,lambda l=l: trans(bundle("asr",A+"nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11")),onl,{"ar":"ar-AR","en":"en-US"}[l]),
           ("nemotron-560-auto",l,lambda l=l: trans(bundle("asr",A+"nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11")),onl,"auto")]
+    only=os.environ.get('ONLY','').split()
     for name, l, mk, run, opt in W:
+        if only and not any(o in name for o in only): continue
         try:
             t0=time.time(); r = mk(); load=time.time()-t0; e=n=0; t0=time.time(); dur=0; ex=""
             for w, sr, ref in data[l]:
@@ -177,4 +179,4 @@ def pocket():
                 for tx in EN:
                     g=so.GenerationConfig(); g.reference_audio=x; g.reference_sample_rate=sr; g.extra["seed"]=seed; a=t.generate(tx,g); y=np.array(a.samples,np.float32); o.append(y); h=off(j,soxr.resample(y,24000,16000),16000); p,q=err(tx,h,False); e+=p;m+=q; hy.append(h[:40])
                 print(f"POCKET|{n}|peak {np.abs(w).max():.2f}|{lv}|seed {seed}|WER {100*e/m:.0f}%|SIM {float(emb(np.concatenate(o),24000)@emb(w,sr)):.2f}|{hy}",flush=True)
-{"stt":stt,"tts":tts,"pocket":pocket}[sys.argv[1]]()
+{"stt":stt,"tts":tts,"pocket":pocket,"sttx":lambda:(os.environ.update(ONLY="cohere kroko"),stt())}[sys.argv[1]]()

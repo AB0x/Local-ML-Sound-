@@ -10,7 +10,7 @@ import kotlin.math.*
 class PcmTest {
     private fun tone(hz: Double, r: Int, s: Double) = Pcm(FloatArray((r * s).toInt()) { (.5 * sin(2 * PI * hz * it / r)).toFloat() }, r)
     private fun freq(p: Pcm): Double { var c = 0; for (i in 1 until p.samples.size) if (p.samples[i - 1] < 0 && p.samples[i] >= 0) c++; return c / p.seconds.toDouble() }
-    @Test fun wavRoundTrip() { val f = File.createTempFile("a", ".wav"); val p = tone(440.0, 22050, 1.0); Wav.write(f, p); val q = Wav.read(f); assertEquals(p.samples.size, q.samples.size); assertEquals(22050, Wav.info(f)!!.first); assertEquals(1f, Wav.info(f)!!.second, .01f); for (i in p.samples.indices) assertEquals(p.samples[i], q.samples[i], 1e-3f) }
+    @Test fun wavRoundTrip() { val f = File.createTempFile("wave", ".wav"); val p = tone(440.0, 22050, 1.0); Wav.write(f, p); val q = Wav.read(f); assertEquals(p.samples.size, q.samples.size); assertEquals(22050, Wav.info(f)!!.first); assertEquals(1f, Wav.info(f)!!.second, .01f); for (i in p.samples.indices) assertEquals(p.samples[i], q.samples[i], 1e-3f) }
     @Test fun resampleKeepsPitchAndLevel() { for (to in listOf(16000, 24000, 44100)) { val p = tone(440.0, 22050, 1.0).resample(to); assertEquals(440.0, freq(p), 3.0); assertEquals(.5f, p.peak(), .02f) } }
     @Test fun resampleRemovesHighTones() { assertTrue(tone(7000.0, 44100, .5).resample(8000).rms() < .02f) }
     @Test fun tempoChangesLengthNotPitch() { for (v in listOf(.6f, 1.5f, 2f)) { val p = tone(200.0, 16000, 2.0).tempo(v); assertEquals(2f / v, p.seconds, .1f); assertEquals(200.0, freq(p), 6.0) } }

@@ -1,0 +1,8 @@
+build/
+.gradle/
+local.properties
+.idea/
+*.iml
+app/libs/*.aar
+app/src/main/assets/*.onnx
+__pycache__/

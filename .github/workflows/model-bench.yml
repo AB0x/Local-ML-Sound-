@@ -1,0 +1,20 @@
+name: Model benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/bench.py', '.github/workflows/model-bench.yml']
+jobs:
+  bench:
+    strategy: { fail-fast: false, matrix: { part: [stt, tts] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: |
+          pip -q install sherpa-onnx==2.0.4 onnxruntime soundfile soxr numpy
+          pip -q install piper_phonemize -f https://k2-fsa.github.io/icefall/piper_phonemize.html
+          curl -s https://api.github.com/repos/abjadai/catt | jq -c .license
+          mkdir -p /mnt/w 2>/dev/null || sudo install -d -o $USER /mnt/w
+          cd /mnt/w && python -u $GITHUB_WORKSPACE/tools/bench.py ${{ matrix.part }} 2>&1

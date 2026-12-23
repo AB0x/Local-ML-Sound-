@@ -14,7 +14,7 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.14.3' }
-      - run: gradle --no-daemon -q testReleaseUnitTest assembleRelease 2>&1 | grep -v '^w:' ; test ${PIPESTATUS[0]} -eq 0
+      - run: gradle --no-daemon -q testReleaseUnitTest assembleRelease 2>&1 | { grep -v '^w:' || true; } ; test ${PIPESTATUS[0]} -eq 0
       - if: failure()
         run: grep -h -A4 '<failure' app/build/test-results/*/*.xml | cut -c1-300
       - run: |
@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.14.3' }
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: gradle --no-daemon -q -Pabi=x86_64 assembleDebug assembleDebugAndroidTest 2>&1 | grep -v '^w:' ; test ${PIPESTATUS[0]} -eq 0
+      - run: gradle --no-daemon -q -Pabi=x86_64 assembleDebug assembleDebugAndroidTest 2>&1 | { grep -v '^w:' || true; } ; test ${PIPESTATUS[0]} -eq 0
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

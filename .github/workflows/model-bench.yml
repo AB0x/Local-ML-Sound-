@@ -2,10 +2,18 @@ name: Model benchmark
 on:
   workflow_dispatch:
   push:
-    paths: ['tools/bench.py', '.github/workflows/model-bench.yml']
+    paths: ['tools/bench.request']
 jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs: { parts: '${{ steps.p.outputs.parts }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - id: p
+        run: echo "parts=$(jq -Rcs 'split(" ")|map(gsub("\\s";""))|map(select(.!=""))' tools/bench.request)" >> $GITHUB_OUTPUT
   bench:
-    strategy: { fail-fast: false, matrix: { part: [stt, tts] } }
+    needs: pick
+    strategy: { fail-fast: false, matrix: { part: "${{ fromJSON(needs.pick.outputs.parts) }}" } }
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

@@ -161,4 +161,20 @@ def tts():
                     print(f"CLONE|{name}+openvoice-{p}|{l}|tashkeel={d}|ref={rl}|WER {100*e/n:.0f}%|RTF {tt/(len(y)/ysr):.3f}|SIM before {float(emb(w,a.sample_rate)@R):.2f} after {float(emb(y,ysr)@R):.2f}",flush=True)
             del t
         except Exception as x: print(f"TTS|{name}|{l}|FAIL|{x!r}"[:500],flush=True); traceback.print_exc()
-{"stt":stt,"tts":tts}[sys.argv[1]]()
+def pocket():
+    j=whisper("turbo","en"); d=bundle("tts","sherpa-onnx-pocket-tts-int8-2026-01-26")
+    t=cfg(pocket=so.OfflineTtsPocketModelConfig(lm_flow=f1(d,"lm_flow*"),lm_main=f1(d,"lm_main*"),encoder=f1(d,"encoder*"),decoder=f1(d,"decoder*"),text_conditioner=f1(d,"text_cond*"),vocab_json=f1(d,"vocab*"),token_scores_json=f1(d,"token_scores*")))
+    get("https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx","spk.onnx")
+    spk=so.SpeakerEmbeddingExtractor(so.SpeakerEmbeddingExtractorConfig(model="spk.onnx"))
+    def emb(w,sr): s=spk.create_stream(); s.accept_waveform(sr,w); s.input_finished(); v=np.array(spk.compute(s)); return v/np.linalg.norm(v)
+    R=[("fleurs%d"%i,)+fleurs("en_us")[i][:2] for i in (0,1,4,7)]+[(os.path.basename(f),)+sf.read(f,dtype="float32") for f in glob.glob(d+"/test_wavs/*.wav")[:3]]
+    for n,w,sr in R:
+        if w.ndim>1: w=w[:,0]
+        for lv in ("raw","norm"):
+            x=w if lv=="raw" else w/np.abs(w).max()*.7
+            for seed in ("1","7"):
+                e=m=0; o=[]; hy=[]
+                for tx in EN:
+                    g=so.GenerationConfig(); g.reference_audio=x; g.reference_sample_rate=sr; g.extra["seed"]=seed; a=t.generate(tx,g); y=np.array(a.samples,np.float32); o.append(y); h=off(j,soxr.resample(y,24000,16000),16000); p,q=err(tx,h,False); e+=p;m+=q; hy.append(h[:40])
+                print(f"POCKET|{n}|peak {np.abs(w).max():.2f}|{lv}|seed {seed}|WER {100*e/m:.0f}%|SIM {float(emb(np.concatenate(o),24000)@emb(w,sr)):.2f}|{hy}",flush=True)
+{"stt":stt,"tts":tts,"pocket":pocket}[sys.argv[1]]()

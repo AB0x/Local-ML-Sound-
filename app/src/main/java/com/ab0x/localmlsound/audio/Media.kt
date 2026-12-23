@@ -112,6 +112,8 @@ class Recorder {
     private var job: Job? = null
     private val lock = Any()
     private val chunks = ArrayList<FloatArray>()
+    /** Tests put a 16 kHz recording here to stand in for the microphone. */
+    var fake: Pcm? = null
 
     @SuppressLint("MissingPermission")
     fun start(scope: CoroutineScope, onError: (String) -> Unit = {}, onChunk: (FloatArray) -> Unit = {}) {
@@ -121,6 +123,7 @@ class Recorder {
             val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE)
             var rec: AudioRecord? = null
             try {
+                fake?.let { src -> var i = 0; while (isActive && running) { val f = FloatArray(RATE / 10) { k -> src.samples.getOrElse(i + k) { 0f } }; i += f.size; kotlinx.coroutines.delay(100); synchronized(lock) { chunks += f }; level = f.maxOf { x -> kotlin.math.abs(x) }; seconds = i / RATE.toFloat(); onChunk(f) }; return@launch }
                 rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
                 check(rec.state == AudioRecord.STATE_INITIALIZED) { "The microphone is not available" }
                 rec.startRecording(); val b = ShortArray(RATE / 10); var n = 0L

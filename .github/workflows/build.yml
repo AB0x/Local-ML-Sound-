@@ -15,6 +15,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.14.3' }
       - run: gradle --no-daemon -q testReleaseUnitTest assembleRelease 2>&1 | grep -v '^w:' ; test ${PIPESTATUS[0]} -eq 0
+      - if: failure()
+        run: grep -h -A4 '<failure' app/build/test-results/*/*.xml | cut -c1-300
       - run: |
           cp app/build/outputs/apk/release/app-release.apk LocalMLSound.apk; ls -l LocalMLSound.apk
           B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $B/apksigner verify --print-certs LocalMLSound.apk | head -3; $B/aapt dump badging LocalMLSound.apk | grep -E "^package|native-code|sdkVersion|targetSdk"; unzip -l LocalMLSound.apk | sort -k1 -n -r | head -12

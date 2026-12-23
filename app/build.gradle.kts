@@ -45,6 +45,7 @@ android {
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES")
         jniLibs.useLegacyPackaging = false
+        jniLibs.excludes += setOf("lib/x86/**", "lib/armeabi-v7a/**")
     }
     lint { abortOnError = false; checkReleaseBuilds = false }
     testOptions { animationsDisabled = true; unitTests.isReturnDefaultValues = true }

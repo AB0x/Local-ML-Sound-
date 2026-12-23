@@ -95,6 +95,19 @@ object Speak {
         }
     }
 
+    /**
+     * ZipVoice works out how long the new speech must be from the pace of the sample: its length divided by its words.
+     * Words that do not belong to the sample make that pace absurd, and it then tries to create minutes of sound and runs out of memory.
+     */
+    fun zipvoiceProblem(words: String, seconds: Float): String? {
+        val latin = words.count { it in 'a'..'z' || it in 'A'..'Z' }; val pace = latin / seconds.coerceAtLeast(.1f)
+        return when {
+            TextTools.arabic(words) || latin < 8 -> tr("ZipVoice needs a sample spoken in English, with its English words written down. For an Arabic sample use Supertonic with OpenVoice.", "يحتاج ZipVoice إلى عيّنة منطوقة بالإنجليزية مع كتابة كلماتها الإنجليزية. للعيّنة العربية استخدم Supertonic مع OpenVoice.")
+            pace < 4 || pace > 32 -> tr("The words written for this voice do not match the length of its sample. Correct them in the Clone tab.", "الكلمات المكتوبة لهذا الصوت لا تطابق مدة العيّنة. صحّحها من تبويب الاستنساخ.")
+            else -> null
+        }
+    }
+
     /** The whole chain. Returns null when stopped before any sound was made. */
     fun run(text: String, m: Model, sid: Int, speed: Float, steps: Int, threads: Int, voice: Voice?, tashkeel: Boolean, play: Boolean): Pcm? {
         val t0 = System.nanoTime(); fun since() = (System.nanoTime() - t0) / 1_000_000
@@ -103,6 +116,7 @@ object Speak {
         val native = voice != null && m.cloneNative; val convert = voice != null && !native
         if (m.cloneNative) requireNotNull(voice) { tr("${m.name} speaks only with a cloned voice. Make one in the Clone tab.", "${m.name} يتكلم بصوت مستنسخ فقط. أنشئ صوتًا من تبويب الاستنساخ.") }
         if (m.engine == Engine.ZIPVOICE) require(voice!!.transcript.isNotBlank()) { tr("ZipVoice also needs the words spoken in the sample. Add them to the voice in the Clone tab.", "يحتاج ZipVoice أيضًا إلى الكلمات المنطوقة في العيّنة. أضفها إلى الصوت من تبويب الاستنساخ.") }
+        if (m.engine == Engine.ZIPVOICE) zipvoiceProblem(voice!!.transcript, voice.seconds)?.let { error(it) }
         if (convert) require(ModelStore.ready(Catalog.openvoice)) { tr("Download the voice changer (OpenVoice) in Models to use a cloned voice with ${m.name}.", "حمّل مغيّر الصوت (OpenVoice) من النماذج لاستخدام صوت مستنسخ مع ${m.name}.") }
         val doMarks = tashkeel && m.likesTashkeel && ModelStore.ready(Catalog.catt)
         val (tts, loadMs) = s("model").time { Engines.tts(m, threads, speed) }; s("model").ms = 0

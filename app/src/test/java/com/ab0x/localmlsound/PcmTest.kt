@@ -21,5 +21,8 @@ class PcmTest {
     @Test fun arabic() { assertTrue(TextTools.arabic("مرحبا")); assertFalse(TextTools.arabic("hello")); assertEquals("كتب", TextTools.strip("كَتَبَ")); assertTrue(TextTools.marked("كَتَبَ") > .9f) }
     @Test fun audioBufferIsWholeSamples() { for (r in listOf(8000, 11025, 16000, 22050, 24000, 44100)) for (m in listOf(-2, 0, 3528, 50000)) { val b = bufferBytes(r, m); assertEquals(0, b % 4); assertTrue(b >= r) } }
     @Test fun everyModelIsDescribed() { assertEquals(com.ab0x.localmlsound.engine.Catalog.all.map { it.id }.toSet(), com.ab0x.localmlsound.engine.ModelInfo.ids.toSet()) }
+    @Test fun zipvoiceWordsMustFitTheSample() { fun ok(w: String, s: Float) { try { assertNull(com.ab0x.localmlsound.engine.Speak.zipvoiceProblem(w, s)) } catch (e: Exception) { fail("refused: $w") } }
+        fun bad(w: String, s: Float) { val r = runCatching { com.ab0x.localmlsound.engine.Speak.zipvoiceProblem(w, s) }; assertTrue("accepted: $w", r.isFailure || r.getOrNull() != null) } // tr() needs the app, so a refusal may throw here
+        ok("Every morning I open the window and listen to the sounds of the city.", 5f); ok("Every morning I open the window.", 4f); bad("في كل صباح أفتح النافذة", 5f); bad("ok", 6f); bad("one word here", 12f); bad("", 5f); bad("word ".repeat(200), 5f) }
     @Test fun werScore() { assertEquals(20f, wer("a b c d e f g h i j", "a b x d e f g h i").third, .01f); assertEquals(0f, wer("", "").third, 0f) }
 }

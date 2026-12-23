@@ -41,6 +41,9 @@ class CloneFlowTest {
         // Files from version 1.0: tests move to Recent with the full time, everything else stays.
         val old = Library.saveAudio("made by a model", p, "Supertonic 3 · Me"); val rec = Library.saveAudio("my recording", p, "Recording"); old.setLastModified(1000); Prefs.movedToRecent = -1; Library.init(App.ctx)
         assertTrue(Prefs.movedToRecent >= 1); assertTrue(rec.exists()); val m = Library.recent.first { it.name == "made by a model" }; assertTrue(Library.left(m) > day); Prefs.keepDays = 0; assertNull(Library.saveTest("x", p, "y")); Prefs.keepDays = 2 }
+    /** Wrong words used to make ZipVoice fill the memory until Android closed the app. Now it explains the problem. */
+    @Test fun e_zipvoiceWrongWords() { listOf("zipvoice", "supertonic3").forEach(::get); val src = runBlocking { withContext(Engines.thread) { Speak.job.begin(); Speak.run("Every morning I open the window and listen to the city.", Catalog.find("supertonic3")!!, 7, 1f, 6, 2, null, false, false)!!.also { Speak.job.running = false } } }
+        for (w in listOf("في كل صباح أفتح النافذة وأستمع إلى أصوات المدينة", "ـ", "yes")) { val v = Library.addVoice("Wrong", src, w); r.runOnUiThread { Speak.start("I like coffee in the morning.", Catalog.find("zipvoice")!!, 0, 1f, 8, 4, v, false, false) }; Thread.sleep(200); val t = System.currentTimeMillis(); while (Speak.job.running && System.currentTimeMillis() - t < 60_000) Thread.sleep(50); log("wrong words: ${Speak.job.error}"); assertNotNull(Speak.job.error); assertFalse(Speak.job.running); Library.deleteVoice(v) } }
     @Test fun a_microphone() = flow(true, "supertonic3", SAMPLE_EN)
     @Test fun b_arabicVoice() = flow(false, "supertonic3", SAMPLE_AR)
     @Test fun c_pocket() = flow(false, "pocket", SAMPLE_EN)

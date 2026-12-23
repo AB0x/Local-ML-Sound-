@@ -61,12 +61,12 @@ private object Draft { var pcm by mutableStateOf<Pcm?>(null); var original: Pcm?
             Chips {
                 Small(Icons.Outlined.GraphicEq, tr("Remove noise", "إزالة الضوضاء"), Draft.busy.isEmpty()) { Draft.busy = "…"; App.scope.launch(Engines.thread) { runCatching { Engines.denoise(d).normalize(-3f) }.onSuccess { Draft.pcm = it }.onFailure { Draft.error = it.message }; Draft.busy = "" } }
                 Small(Icons.AutoMirrored.Outlined.Undo, tr("Undo", "تراجع"), Draft.original !== d) { Draft.pcm = Draft.original }
-                val s = Catalog.find(Prefs.sttModel)?.takeIf(ModelStore::ready)
+                val s = Catalog.all.filter { it.kind == Kind.STT && ModelStore.ready(it) }.let { l -> l.filter { it.langs.size > 1 }.minByOrNull { it.errEn ?: 100 } ?: l.firstOrNull { it.id == Prefs.sttModel } ?: l.firstOrNull() } // one that knows both languages, if there is one
                 if (s != null) Small(Icons.Outlined.Hearing, tr("Write the words", "اكتب الكلمات"), Draft.busy.isEmpty()) { Draft.busy = "…"; App.scope.launch(Engines.thread) { runCatching { Listen.clear(); Listen.job.cancel = false; Listen.run(s, "auto", false, Prefs.threads) { d } }.onSuccess { Draft.text = it }.onFailure { Draft.error = it.message }; Draft.busy = "" } }
                 Small(Icons.Outlined.Delete, tr("Start over", "ابدأ من جديد")) { Draft.clear() }
             }
             OutlinedTextField(Draft.name, { Draft.name = it }, Modifier.fillMaxWidth(), label = { Text(tr("Voice name", "اسم الصوت")) }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), textStyle = MaterialTheme.typography.bodyLarge.auto)
-            OutlinedTextField(Draft.text, { Draft.text = it }, Modifier.fillMaxWidth(), label = { Text(tr("Words spoken in the sample", "الكلمات المنطوقة في العيّنة")) }, supportingText = { Text(tr("Only ZipVoice needs this", "يحتاجها ZipVoice فقط")) }, textStyle = MaterialTheme.typography.bodyLarge.auto)
+            OutlinedTextField(Draft.text, { Draft.text = it }, Modifier.fillMaxWidth(), label = { Text(tr("Words spoken in the sample", "الكلمات المنطوقة في العيّنة")) }, supportingText = { Text(tr("Only ZipVoice needs this. They must be exactly what is said", "يحتاجها ZipVoice فقط، ويجب أن تطابق ما قيل تمامًا")) }, textStyle = MaterialTheme.typography.bodyLarge.auto)
             Row(Modifier.fillMaxWidth().clickable { Draft.ok = !Draft.ok }, verticalAlignment = Alignment.CenterVertically) { Checkbox(Draft.ok, { Draft.ok = it }); Text(tr("This is my voice, or its owner agreed to this", "هذا صوتي، أو أن صاحبه موافق على ذلك"), style = MaterialTheme.typography.bodyMedium) }
             Big(tr("Save voice", "احفظ الصوت"), Icons.Outlined.Fingerprint, Draft.ok && Draft.name.isNotBlank() && Draft.busy.isEmpty()) { val v = Library.addVoice(Draft.name, d, Draft.text); Prefs.voiceId = v.id; Draft.clear(); toast(tr("Voice saved", "حُفظ الصوت")) }
         }

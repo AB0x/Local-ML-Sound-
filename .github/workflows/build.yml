@@ -24,7 +24,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: LocalMLSound, path: LocalMLSound.apk }
   device:
-    strategy: { fail-fast: false, matrix: { api: [34, 36] } }
+    strategy: { fail-fast: false, matrix: { include: [{ api: 34, ram: 5120M }, { api: 36, ram: 8192M }] } }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -41,7 +41,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_7
-          ram-size: 5120M
+          ram-size: ${{ matrix.ram }}
           disk-size: 8G
           cores: 4
           script: bash tools/device-test.sh

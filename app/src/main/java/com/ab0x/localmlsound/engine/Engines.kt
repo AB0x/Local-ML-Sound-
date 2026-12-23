@@ -75,7 +75,7 @@ object Engines {
 
     private fun freeRam() = android.app.ActivityManager.MemoryInfo().also { App.ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.let { it.availMem - it.threshold }
     /** A model takes about four times its file size while it works. When that does not fit next to the others, the idle ones are let go. */
-    private fun makeRoom(m: Model, idle: () -> Unit) { if (freeRam() < m.ram * 4 + 700_000_000) { idle(); gtcrn?.release(); gtcrn = null } }
+    private fun makeRoom(m: Model, idle: () -> Unit) { if (freeRam() < m.ram * 4 + 2_000_000_000) { idle(); gtcrn?.release(); gtcrn = null } }
     /** Called when Android asks for memory back or the app is left: everything that is not working right now goes. It loads again when needed. */
     fun trim() { App.scope.launch(thread) { if (!Speak.job.running && !Listen.job.running && !Revoice.job.running) { releaseTts(); releaseStt(); dia?.release(); dia = null; conv?.close(); conv = null; gtcrn?.release(); gtcrn = null } } }
 

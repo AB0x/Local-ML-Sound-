@@ -115,7 +115,8 @@ private fun chirp(r: Int = 44100): Pcm { val n = r * 2; var ph = 0.0; val rnd = 
 @Composable private fun SpectroLab() { val i = Library.items.firstOrNull { it.audio && it.seconds in 0.5f..120f }; val p = remember(i) { i?.let { Wav.read(it.file) } ?: chirp() }
     Panel { H(i?.name ?: tr("A rising tone (create or record speech to see it here)", "نغمة صاعدة (أنشئ كلامًا أو سجّله لتراه هنا)")); Spectro(p.slice(0, p.rate * 8)); PlayBar("spectro", p.slice(0, p.rate * 8)) } }
 
-fun wer(ref: String, hyp: String): Triple<Int, Int, Float> { fun w(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}']+")).filter { it.isNotEmpty() }; val r = w(ref); val h = w(hyp); var d = IntArray(h.size + 1) { it }
+fun wer(ref: String, hyp: String): Triple<Int, Int, Float> { fun w(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}']+")).filter { it.isNotEmpty() }
+    val r = w(ref); val h = w(hyp); var d = IntArray(h.size + 1) { it }
     for (i in 1..r.size) { val n = IntArray(h.size + 1); n[0] = i; for (j in 1..h.size) n[j] = minOf(d[j] + 1, n[j - 1] + 1, d[j - 1] + if (r[i - 1] == h[j - 1]) 0 else 1); d = n }
     return Triple(d[h.size], r.size, if (r.isEmpty()) 0f else d[h.size] * 100f / r.size) }
 @Composable private fun WerLab() { var a by remember { mutableStateOf(tr("the engineer checked the main panel this morning", "فحص المهندس اللوحة الرئيسية هذا الصباح")) }; var b by remember { mutableStateOf(tr("the engineer checked the main banner morning", "فحص المهندس اللوحة الرأسية الصباح")) }; val (e, n, p) = wer(a, b)

@@ -20,7 +20,8 @@ class RealModelTest {
         while (!ModelStore.ready(m)) { (ModelStore.state[id] as? DlState.Failed)?.let { fail("$id: ${it.why}") }; if (System.currentTimeMillis() - t > 900_000) fail("$id timed out: ${ModelStore.state[id]}"); Thread.sleep(300) }; log("READY $id ${ModelStore.installedBytes(m)} in ${System.currentTimeMillis() - t} ms") }; return m }
     private fun say(m: Model, t: String, v: Voice? = null, marks: Boolean = true) = runBlocking { withContext(Engines.thread) { Speak.job.begin(); Speak.stages.forEach { it.reset() }; Speak.run(t, m, 0, 1f, 6, 2, v, marks, false)!!.also { log("TTS ${m.id} ${v?.name ?: "-"} ${it.seconds}s ${Speak.job.stats} [" + Speak.stages.joinToString { s -> "${s.id}:${s.st}:${s.ms}" } + "]"); Speak.job.running = false } } }
     private fun hear(p: Pcm, m: Model, l: String) = runBlocking { withContext(Engines.thread) { Listen.clear(); Listen.job.begin(); Listen.run(m, l, false, 2) { p }.also { log("STT ${m.id} $l rtf=${Listen.job.stats?.rtf} segs=${Listen.segs.size} \"$it\""); Listen.job.running = false } } }
-    private fun check(ref: String, hyp: String, max: Float) { fun n(s: String) = TextTools.strip(s).replace(Regex("[إأآ]"), "ا").replace('ة', 'ه').replace('ى', 'ي'); val w = wer(n(ref), n(hyp)).third; log("WER $w"); assertTrue("WER $w: $hyp", w <= max) }
+    private fun check(ref: String, hyp: String, max: Float) { fun n(s: String) = TextTools.strip(s).replace(Regex("[إأآ]"), "ا").replace('ة', 'ه').replace('ى', 'ي')
+        val w = wer(n(ref), n(hyp)).third; log("WER $w"); assertTrue("WER $w: $hyp", w <= max) }
     private val ar = "تتحول الموجات الصوتية إلى أرقام، ثم يتعلم النموذج العلاقة بين الحروف والأصوات. أحب شرب القهوة في الصباح."
     private val en = "Sound waves become numbers, and the model learns how letters relate to sounds. I like to drink coffee in the morning."
     companion object { var arabic: Pcm? = null; var english: Pcm? = null }

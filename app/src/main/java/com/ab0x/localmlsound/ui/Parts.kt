@@ -226,4 +226,5 @@ fun langLabel(m: Model) = m.langs.joinToString(" + ") { if (it == "ar") tr("Arab
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Canvas(Modifier.fillMaxWidth().height(150.dp).clip(MaterialTheme.shapes.medium).background(c).semantics { contentDescription = tr("Spectrogram", "الطيف الصوتي") }) { img?.let { drawImage(it, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) } } }
 }
 private fun heat(v: Float): Int { val stops = arrayOf(0f to 0xFF071A1D.toInt(), .35f to 0xFF0A6A70.toInt(), .65f to 0xFF7FD9D2.toInt(), .85f to 0xFFFFB38A.toInt(), 1f to 0xFFFFF4EC.toInt()); var i = 0; while (i < stops.size - 2 && v > stops[i + 1].first) i++; val (a, ca) = stops[i]; val (b, cb) = stops[i + 1]; val t = ((v - a) / (b - a)).coerceIn(0f, 1f)
-    fun ch(s: Int) = ((ca shr s and 255) + ((cb shr s and 255) - (ca shr s and 255)) * t).toInt() shl s; return 0xFF shl 24 or ch(16) or ch(8) or ch(0) }
+    fun ch(s: Int) = ((ca shr s and 255) + ((cb shr s and 255) - (ca shr s and 255)) * t).toInt() shl s
+    return 0xFF shl 24 or ch(16) or ch(8) or ch(0) }

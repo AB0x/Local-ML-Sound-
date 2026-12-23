@@ -39,7 +39,7 @@ private class SherpaBox(val t: OfflineTts) : Voicebox {
     override fun release() = t.release()
 }
 /** Kokoro through Google MediaPipe. The vocoder, its heaviest part, is sent to the GPU; if that fails it runs on the CPU. */
-private class GpuBox(path: String, val ids: List<String>, val speed: Float) : Voicebox {
+private class GpuBox(private val path: String, val ids: List<String>, val speed: Float) : Voicebox {
     private var gpu = true
     private fun make(d: Delegate) = TextToSpeech.create(TextToSpeechOptions(baseOptions = BaseOptions.builder().setModelAssetPath(path).setDelegate(d).build(), defaultVoiceId = ids[0], speakingRate = speed, cacheDirectory = App.ctx.cacheDir.absolutePath))
     private var t = try { make(Delegate.GPU) } catch (e: Throwable) { gpu = false; make(Delegate.CPU) }

@@ -1,7 +1,7 @@
 name: Build and test
 on:
   push:
-    branches: [main, repro]
+    branches: [main]
     paths: ['app/**', '*.kts', 'gradle.properties', 'tools/device-test.sh', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions: { contents: write }

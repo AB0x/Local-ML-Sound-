@@ -32,7 +32,7 @@ import java.util.Date
 @Composable private fun FileList() {
     val ctx = LocalContext.current; var recent by rememberSaveable { mutableStateOf(false) }; var kind by rememberSaveable { mutableStateOf("all") }; var q by rememberSaveable { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }; val sel = remember { mutableStateListOf<String>() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { us -> if (us.isNotEmpty()) { busy = true; err = null; App.scope.launch { us.forEach { u -> try { withContext(Dispatchers.IO) { Library.import(ctx, u) } } catch (e: Exception) { err = e.message } }; busy = false } } }
-    Page(tr("Files", "الملفات"), tr("${Library.items.size} files · ${ModelStore.mb(remember(Library.items) { Library.bytes() })}", "${Library.items.size} ملفًا · ${ModelStore.mb(remember(Library.items) { Library.bytes() })}"), {
+    Page(tr("Files", "الملفات"), tr("${Library.items.size} files · ${ModelStore.mb(remember(Library.items) { Library.bytes() })}", "الملفات: ${Library.items.size} · ${ModelStore.mb(remember(Library.items) { Library.bytes() })}"), {
         Act(Icons.AutoMirrored.Outlined.NoteAdd, tr("New text", "نص جديد")) { val f = Library.saveText(tr("New text", "نص جديد"), ""); Library.items.firstOrNull { it.file == f }?.let(Nav::edit) }
         Act(Icons.Outlined.FileOpen, tr("Import", "استيراد"), !busy) { pick.launch(arrayOf("audio/*", "video/*", "text/*", "application/x-subrip")) } }) {
         LaunchedEffect(Unit) { Library.refresh() }

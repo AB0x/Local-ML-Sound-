@@ -137,5 +137,7 @@ object ModelStore {
         if (url.endsWith(".zip")) ZipInputStream(counting).use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory && wanted(e.name)) put(e.name.substringAfterLast('/'), z) } }
         else TarArchiveInputStream(BZip2CompressorInputStream(counting, true)).use { t -> while (true) { val e = t.nextEntry ?: break; val n = e.name.removePrefix("./").substringAfter('/'); if (!e.isDirectory && n.isNotEmpty() && wanted(e.name)) put(n, t) } }
     }
-    fun mb(b: Long): String = if (b >= 1_000_000_000) String.format(java.util.Locale.US, "%.1f GB", b / 1e9) else if (b >= 10_000_000 || b == 0L) "${b / 1_000_000} MB" else String.format(java.util.Locale.US, "%.1f MB", b / 1e6)
+    /** Wrapped so that "63 MB" keeps its order inside Arabic text. */
+    fun mb(b: Long): String = "\u2066" + size(b) + "\u2069"
+    private fun size(b: Long): String = if (b >= 1_000_000_000) String.format(java.util.Locale.US, "%.1f GB", b / 1e9) else if (b >= 10_000_000 || b == 0L) "${b / 1_000_000} MB" else String.format(java.util.Locale.US, "%.1f MB", b / 1e6)
 }

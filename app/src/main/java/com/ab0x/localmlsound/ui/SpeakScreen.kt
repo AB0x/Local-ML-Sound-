@@ -42,6 +42,17 @@ val SAMPLE_EN = "Welcome to your local sound lab. This speech was made entirely 
         val need = if (TextTools.arabic(text)) "ar" else "en"
         if (text.isNotBlank() && need !in m.langs) { val alt = Catalog.all.firstOrNull { it.kind == Kind.TTS && ModelStore.ready(it) && need in it.langs && !(it.cloneNative && voice == null) }
             Oops(if (need == "ar") tr("${m.name} does not speak Arabic.", "${m.name} لا يدعم العربية.") else tr("${m.name} does not speak English.", "${m.name} لا يدعم الإنجليزية.")); TextButton({ if (alt != null) Prefs.ttsModel = alt.id else Nav.models(Kind.TTS) }) { Text(if (alt != null) tr("Switch to ${alt.name}", "التبديل إلى ${alt.name}") else tr("Find a model", "ابحث عن نموذج")) } }
+        if (job.running) Big(tr("Stop", "إيقاف"), Icons.Outlined.Stop, live = true) { Speak.stop() }
+        else Big(tr("Speak", "انطق"), Icons.AutoMirrored.Outlined.VolumeUp, text.isNotBlank() && !Listen.job.running, modifier = Modifier.testTag("speak")) { Speak.start(text, m, Prefs.sid, Prefs.speed, Prefs.steps, Prefs.threads, voice, Prefs.tashkeel, Prefs.playLive) }
+        job.error?.let { Oops(it) }
+        if (job.running && Speak.envelope.isNotEmpty()) Wave(Speak.envelope.toList())
+        Speak.result?.let { r -> Panel {
+            H(Speak.file?.nameWithoutExtension ?: tr("Result", "النتيجة")); PlayBar("tts-result", r)
+            Speak.file?.let { f -> Library.items.firstOrNull { it.file == f }?.let { i -> Chips {
+                Small(Icons.Outlined.Share, tr("Share", "مشاركة")) { ctx.startActivity(Library.shareIntent(ctx, f)) }
+                Small(Icons.Outlined.ContentCut, tr("Edit", "تحرير")) { Nav.edit(i) }
+                Small(Icons.Outlined.Download, tr("To Downloads", "إلى التنزيلات")) { toast(runCatching { Library.export(ctx, f) }.getOrElse { it.message ?: "Error" }) } }; Dim(tr("Saved in Files", "محفوظ في الملفات")) } }
+        } }
         VoiceRow(m)
         Fold(tr("Options", "خيارات")) {
             Knob(tr("Speaking speed", "سرعة الكلام"), "${f2(Prefs.speed)}×", tr("1.00 is the model's natural pace. The pitch does not change.", "1.00 هي السرعة الطبيعية للنموذج، ولا تتغير طبقة الصوت."), Prefs.speed, .5f..2f) { Prefs.speed = (it * 20).roundToInt() / 20f }
@@ -54,25 +65,17 @@ val SAMPLE_EN = "Welcome to your local sound lab. This speech was made entirely 
             }
             Toggle(tr("Play while creating", "التشغيل أثناء التوليد"), tr("Starts with the first sentence instead of waiting for all of it.", "يبدأ من الجملة الأولى بدل انتظار اكتمال النص."), Prefs.playLive) { Prefs.playLive = it }
         }
-        if (job.running) Big(tr("Stop", "إيقاف"), Icons.Outlined.Stop, live = true) { Speak.stop() }
-        else Big(tr("Speak", "انطق"), Icons.AutoMirrored.Outlined.VolumeUp, text.isNotBlank() && !Listen.job.running, modifier = Modifier.testTag("speak")) { Speak.start(text, m, Prefs.sid, Prefs.speed, Prefs.steps, Prefs.threads, voice, Prefs.tashkeel, Prefs.playLive) }
-        job.error?.let { Oops(it) }
-        if (job.running && Speak.envelope.isNotEmpty()) Wave(Speak.envelope.toList())
-        Speak.result?.let { r -> Panel {
-            H(Speak.file?.nameWithoutExtension ?: tr("Result", "النتيجة")); PlayBar("tts-result", r)
-            Speak.file?.let { f -> Library.items.firstOrNull { it.file == f }?.let { i -> Chips {
-                Small(Icons.Outlined.Share, tr("Share", "مشاركة")) { ctx.startActivity(Library.shareIntent(ctx, f)) }
-                Small(Icons.Outlined.ContentCut, tr("Edit", "تحرير")) { Nav.edit(i) }
-                Small(Icons.Outlined.Download, tr("To Downloads", "إلى التنزيلات")) { toast(runCatching { Library.export(ctx, f) }.getOrElse { it.message ?: "Error" }) } }; Dim(tr("Saved in Files", "محفوظ في الملفات")) } }
-        } }
         Chain(Speak.stages, job); job.stats?.let { Tech(it) }
     }
 }
 
 @Composable private fun VoiceRow(m: Model) = Panel {
     H(tr("Voice", "الصوت"))
-    if (!m.cloneNative) Chips { val none = Prefs.voiceId.isEmpty(); m.voices.forEachIndexed { i, v -> Pick(v, none && Prefs.sid == i) { Prefs.voiceId = ""; Prefs.sid = i } } }
+    if (!m.cloneNative) Chips { val none = Prefs.voiceId.isEmpty(); m.voices.forEachIndexed { i, v -> Pick(voiceName(v), none && Prefs.sid == i) { Prefs.voiceId = ""; Prefs.sid = i } } }
     if (Library.voices.isNotEmpty()) { Dim(tr("Your cloned voices", "أصواتك المستنسخة")); Chips { Library.voices.forEach { v -> Pick(v.name, Prefs.voiceId == v.id, Icons.Outlined.Fingerprint) { Prefs.voiceId = v.id } } } }
     else TextButton({ Nav.tab = Tab.CLONE }, contentPadding = PaddingValues(0.dp)) { Text(tr("Add your own voice", "أضف صوتك")) }
     if (Prefs.voiceId.isNotEmpty() && !m.cloneNative && !ModelStore.ready(Catalog.openvoice)) { Dim(tr("Cloned voices with ${m.name} need the OpenVoice voice changer.", "استخدام صوت مستنسخ مع ${m.name} يحتاج إلى مغيّر الصوت OpenVoice.")); Row { DownloadButton(Catalog.openvoice) }; DownloadLine(Catalog.openvoice) }
 }
+
+/** "F1" and "M1" become readable; a single unnamed voice is just the standard one. */
+private fun voiceName(v: String) = when { v == "1" -> tr("Standard voice", "الصوت الأساسي"); v.matches(Regex("F\\d")) -> tr("Woman ", "امرأة ") + v.drop(1); v.matches(Regex("M\\d")) -> tr("Man ", "رجل ") + v.drop(1); else -> v }

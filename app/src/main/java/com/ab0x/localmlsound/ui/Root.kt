@@ -1,12 +1,11 @@
 package com.ab0x.localmlsound.ui
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -14,7 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ab0x.localmlsound.data.Item
@@ -41,8 +43,14 @@ object Nav {
 @Composable fun Root() {
     val keep = rememberSaveableStateHolder()
     Scaffold(bottomBar = {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-            Tab.entries.forEach { t -> NavigationBarItem(Nav.tab == t, { if (Nav.tab == t) { Nav.editing = null; Nav.lesson = null } else Nav.tab = t }, { Icon(t.icon, null) }, Modifier.testTag("tab_${t.name}"), label = { Text(tr(t.en, t.ar), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }) }
+        val c = MaterialTheme.colorScheme
+        Row(Modifier.fillMaxWidth().background(c.surfaceContainer).navigationBarsPadding().padding(horizontal = 4.dp).selectableGroup(), horizontalArrangement = Arrangement.Center) {
+            Tab.entries.forEach { t -> val on = Nav.tab == t
+                Column(Modifier.weight(1f).widthIn(max = 96.dp).clip(MaterialTheme.shapes.medium).selectable(on, role = Role.Tab) { if (on) { Nav.editing = null; Nav.lesson = null } else Nav.tab = t }.testTag("tab_${t.name}").padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Box(Modifier.size(44.dp, 30.dp).clip(CircleShape).background(if (on) c.primaryContainer else Color.Transparent), contentAlignment = Alignment.Center) { Icon(t.icon, null, tint = if (on) c.onPrimaryContainer else c.onSurfaceVariant) }
+                    Text(tr(t.en, t.ar), style = MaterialTheme.typography.labelSmall, color = if (on) c.onSurface else c.onSurfaceVariant, maxLines = 1, softWrap = false)
+                }
+            }
         }
     }) { p -> Box(Modifier.fillMaxSize().padding(p).consumeWindowInsets(p).imePadding(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp)) {
         keep.SaveableStateProvider(Nav.tab.name) { when (Nav.tab) { Tab.SPEAK -> SpeakScreen(); Tab.LISTEN -> ListenScreen(); Tab.CLONE -> CloneScreen(); Tab.FILES -> FilesScreen(); Tab.MODELS -> ModelsScreen(); Tab.LEARN -> LearnScreen(); Tab.ABOUT -> AboutScreen() } }

@@ -49,3 +49,17 @@ jobs:
         run: |
           [ -d shots ] || exit 0
           mkdir /tmp/o && cp -r shots device.log /tmp/o/ && cd /tmp/o && git init -q -b ci-screens && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens from $GITHUB_SHA" && git push -qf https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY ci-screens
+  release:
+    # A commit marked [release] is published once the build and the device tests have passed.
+    needs: [apk, device]
+    if: contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: LocalMLSound }
+      - run: |
+          V=v$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          gh release view $V >/dev/null 2>&1 && { echo "$V is already published"; exit 0; }
+          gh release create $V LocalMLSound.apk --target $GITHUB_SHA --title "Local ML Sound ${V#v}" --notes-file CHANGES.md

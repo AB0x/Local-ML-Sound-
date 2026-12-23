@@ -1,0 +1,114 @@
+12-23 19:04:16.698  3748  4164 I LMSTEST : READY supertonic3 145295770 in 31049 ms
+12-23 19:04:41.699  3748  4164 I LMSTEST : READY moonshine-ar 141300728 in 25001 ms
+12-23 19:04:50.912  3748  4233 I LMSTEST : TTS supertonic3 - 12.788594s Stats(model=Supertonic 3, loadMs=1640, firstMs=7106, workMs=7495, audioSec=12.788594, rate=44100, ramMb=369, threads=2, chars=104, device=CPU) [text:DONE:1, tashkeel:SKIP:0, phon:SKIP:0, model:DONE:7493, clone:SKIP:0, wave:DONE:1]
+12-23 19:04:52.646  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:04:52.646  3748  4233 W sherpa-onnx: config:
+12-23 19:04:52.646  3748  4233 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:04:55.589  3748  4233 I LMSTEST : STT moonshine-ar ar rtf=0.21198629 segs=3 "تتحول الموجات الصوتية إلى أرقام
+12-23 19:04:55.589  3748  4233 I LMSTEST : ‫ثم يتعلم النموذج العلاقة بين الحروف ‫والأصوات
+12-23 19:04:55.589  3748  4233 I LMSTEST : أحب شرب القهوة في الصب"
+12-23 19:04:55.603  3748  4164 I LMSTEST : WER 5.882353
+12-23 19:05:01.608  3748  4233 I LMSTEST : TTS supertonic3 - 8.654512s Stats(model=Supertonic 3, loadMs=0, firstMs=3322, workMs=5928, audioSec=8.654512, rate=44100, ramMb=552, threads=2, chars=117, device=CPU) [text:DONE:0, tashkeel:SKIP:0, phon:SKIP:0, model:DONE:5924, clone:SKIP:0, wave:DONE:1]
+12-23 19:05:27.475  3748  4164 I LMSTEST : READY whisper-base 160609292 in 25865 ms
+12-23 19:05:28.917  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:05:28.917  3748  4233 W sherpa-onnx: config:
+12-23 19:05:28.917  3748  4233 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:05:31.037  3748  4233 I LMSTEST : STT whisper-base auto rtf=0.22959153 segs=2 "Sound waves become numbers, and the model learns how letters relate to sounds.
+12-23 19:05:31.037  3748  4233 I LMSTEST : I like to drink coffee in the morning."
+12-23 19:05:31.040  3748  4164 I LMSTEST : WER 0.0
+12-23 19:05:44.570  3748  4164 I LMSTEST : READY catt 77952443 in 13527 ms
+12-23 19:05:52.381  3748  4164 I LMSTEST : READY piper-ar-kareem 63202377 in 7811 ms
+12-23 19:05:53.466  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-diacritization.cc:Java_com_k2fsa_sherpa_onnx_OfflineDiacritization_newFromFile:102
+12-23 19:05:53.466  3748  4233 W sherpa-onnx: config:
+12-23 19:05:53.466  3748  4233 W sherpa-onnx: OfflineDiacritizationConfig(model=OfflineDiacritizationModelConfig(catt_encoder="/data/user/0/com.ab0x.localmlsound/files/models/catt/encoder.onnx", catt_decoder="/data/user/0/com.ab0x.localmlsound/files/models/catt/decoder.onnx", num_threads=2, debug=False, provider="cpu"))
+12-23 19:05:55.194  3748  4233 I LMSTEST : TTS piper-ar-kareem - 12.792472s Stats(model=Piper Kareem, loadMs=1035, firstMs=2555, workMs=1714, audioSec=12.792472, rate=22050, ramMb=464, threads=2, chars=104, device=CPU) [text:DONE:0, tashkeel:DONE:235, phon:DONE:381, model:DONE:1089, clone:SKIP:0, wave:DONE:1]
+12-23 19:05:56.332  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:05:56.332  3748  4233 W sherpa-onnx: config:
+12-23 19:05:56.332  3748  4233 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=15, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:06:09.339  3748  4164 I LMSTEST : LIVE moonshine-ar audio=12.788563s firstWords=1401ms updates=12 work=7230ms first="تتحول الب" final="تتحول الموجات الصوتية إلى أرقام
+12-23 19:06:09.339  3748  4164 I LMSTEST : ثم يتعلم النموذج العلاقة بين الحروف والأصوات
+12-23 19:06:09.339  3748  4164 I LMSTEST : أحب شرب القهوة في الصب"
+12-23 19:06:09.346  3748  4164 I LMSTEST : WER 5.882353
+12-23 19:06:18.971  3748  4164 I LMSTEST : READY kroko-en 71053216 in 9624 ms
+12-23 19:06:30.926  3748  4164 I LMSTEST : LIVE kroko-en audio=8.6545s firstWords=1501ms updates=6 work=428ms first="Sound w" final="Sound waves become numbers, and the model learns how letters relate to sounds. I like to drink coffee in the morning"
+12-23 19:06:30.929  3748  4164 I LMSTEST : WER 0.0
+12-23 19:06:31.690  3748  4233 I LMSTEST : STT kroko-en en rtf=0.057311226 segs=1 "Sound waves become numbers, and the model learns how letters relate to sounds. I like to drink coffee in the morning"
+12-23 19:06:31.693  3748  4164 I LMSTEST : WER 0.0
+12-23 19:06:35.602  3748  4164 I LMSTEST : READY openvoice 33501507 in 3906 ms
+12-23 19:06:42.210  3748  4164 I LMSTEST : READY piper-en-lessac 63202348 in 6607 ms
+12-23 19:06:43.891  3748  4233 I LMSTEST : TTS piper-en-lessac - 6.385034s Stats(model=Piper Lessac, loadMs=1151, firstMs=1530, workMs=474, audioSec=6.385034, rate=22050, ramMb=512, threads=2, chars=117, device=CPU) [text:DONE:0, tashkeel:SKIP:0, phon:DONE:0, model:DONE:470, clone:SKIP:0, wave:DONE:0]
+12-23 19:06:46.398  3748  4233 I LMSTEST : TTS piper-ar-kareem - 12.792472s Stats(model=Piper Kareem, loadMs=1047, firstMs=2000, workMs=1210, audioSec=12.792472, rate=22050, ramMb=612, threads=2, chars=104, device=CPU) [text:DONE:0, tashkeel:DONE:70, phon:DONE:1, model:DONE:1127, clone:SKIP:0, wave:DONE:0]
+12-23 19:06:59.609  3748  4233 I LMSTEST : TTS piper-ar-kareem Test voice 12.729795s Stats(model=Piper Kareem, loadMs=0, firstMs=10575, workMs=11770, audioSec=12.729795, rate=22050, ramMb=693, threads=2, chars=104, device=CPU) [text:DONE:0, tashkeel:DONE:60, phon:DONE:1, model:DONE:994, clone:DONE:12014, wave:DONE:0]
+12-23 19:07:00.448  3748  4233 I LMSTEST : CLONE similarity before 0.3619063188247788 after 0.9267574172185282
+12-23 19:07:01.428  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:07:01.428  3748  4233 W sherpa-onnx: config:
+12-23 19:07:01.428  3748  4233 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:07:04.257  3748  4233 I LMSTEST : STT moonshine-ar ar rtf=0.20031816 segs=2 "تتحول الموجات الصوتية إلى أرقام ، ثم يتعلم النموذج العلاقة بين الحروف والأصوات
+12-23 19:07:04.257  3748  4233 I LMSTEST : أحب شرب القهوة في الصباح"
+12-23 19:07:04.260  3748  4164 I LMSTEST : WER 0.0
+12-23 19:07:44.951  3748  4164 I LMSTEST : READY kokoro-gpu 294750532 in 31568 ms
+12-23 19:08:00.777  3748  4233 I LMSTEST : TTS kokoro-gpu - 8.625s Stats(model=Kokoro 82M (GPU), loadMs=272, firstMs=8352, workMs=15447, audioSec=8.625, rate=24000, ramMb=488, threads=2, chars=117, device=CPU (no usable GPU)) [text:DONE:0, tashkeel:SKIP:0, phon:SKIP:0, model:DONE:15447, clone:SKIP:0, wave:DONE:0]
+12-23 19:08:00.777  3748  4164 I LMSTEST : DEVICE CPU (no usable GPU)
+12-23 19:08:01.757  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:08:01.757  3748  4233 W sherpa-onnx: config:
+12-23 19:08:01.757  3748  4233 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:08:03.844  3748  4233 I LMSTEST : STT whisper-base en rtf=0.22515942 segs=2 "Sound waves become numbers, and the model learns how letters relate to sounds.
+12-23 19:08:03.844  3748  4233 I LMSTEST : I like to drink coffee in the morning."
+12-23 19:08:03.846  3748  4164 I LMSTEST : WER 0.0
+12-23 19:08:06.666  3748  4233 I LMSTEST : TTS piper-en-lessac - 6.385034s Stats(model=Piper Lessac, loadMs=1210, firstMs=2555, workMs=596, audioSec=6.385034, rate=22050, ramMb=815, threads=2, chars=117, device=CPU) [text:DONE:0, tashkeel:SKIP:0, phon:DONE:0, model:DONE:592, clone:SKIP:0, wave:DONE:0]
+12-23 19:08:06.880  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-speech-denoiser.cc:Java_com_k2fsa_sherpa_onnx_OfflineSpeechDenoiser_newFromAsset:30
+12-23 19:08:06.880  3748  4233 W sherpa-onnx: config:
+12-23 19:08:06.880  3748  4233 W sherpa-onnx: OfflineSpeechDenoiserConfig(model=OfflineSpeechDenoiserModelConfig(gtcrn=OfflineSpeechDenoiserGtcrnModelConfig(model="gtcrn.onnx"), dpdfnet=OfflineSpeechDenoiserDpdfNetModelConfig(model="", attenuation_limit_db=0), voxlock=OfflineSpeechDenoiserVoxLockModelConfig(enroll_model="", chunk_model="", voice_sample=""), num_threads=2, debug=False, provider="cpu"))
+12-23 19:08:06.927  3748  4233 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/csrc/offline-speech-denoiser-gtcrn-impl.h:Run:47
+12-23 19:08:06.927  3748  4233 W sherpa-onnx: Creating a resampler:
+12-23 19:08:06.927  3748  4233 W sherpa-onnx:    in_sample_rate: 22050
+12-23 19:08:06.927  3748  4233 W sherpa-onnx:    output_sample_rate: 16000
+12-23 19:08:07.313  3748  4164 I LMSTEST : DENOISE clean dB 17.571428 -> 37.93669
+12-23 19:08:09.000  3748  4164 I LMSTEST : M4A 73377 vs 281624
+12-23 19:08:46.179  6527  6571 I LMSTEST : recording
+12-23 19:08:53.144  6527  6571 I LMSTEST : draft shown
+12-23 19:08:54.053  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-speech-denoiser.cc:Java_com_k2fsa_sherpa_onnx_OfflineSpeechDenoiser_newFromAsset:30
+12-23 19:08:54.053  6527  6610 W sherpa-onnx: config:
+12-23 19:08:54.053  6527  6610 W sherpa-onnx: OfflineSpeechDenoiserConfig(model=OfflineSpeechDenoiserModelConfig(gtcrn=OfflineSpeechDenoiserGtcrnModelConfig(model="gtcrn.onnx"), dpdfnet=OfflineSpeechDenoiserDpdfNetModelConfig(model="", attenuation_limit_db=0), voxlock=OfflineSpeechDenoiserVoxLockModelConfig(enroll_model="", chunk_model="", voice_sample=""), num_threads=2, debug=False, provider="cpu"))
+12-23 19:08:56.312  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:08:56.312  6527  6610 W sherpa-onnx: config:
+12-23 19:08:56.312  6527  6610 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:08:58.864  6527  6571 I LMSTEST : noise and words done
+12-23 19:09:02.257  6527  6571 I LMSTEST : voice saved
+12-23 19:09:11.379  6527  6571 I LMSTEST : spoke error=null Stats(model=Pocket TTS, loadMs=903, firstMs=3546, workMs=7048, audioSec=5.356917, rate=24000, ramMb=999, threads=4, chars=106, device=CPU)
+12-23 19:10:08.330  6527  6571 I LMSTEST : wrong words: ZipVoice needs a sample spoken in English, with its English words written down. For an Arabic sample use Supertonic with OpenVoice.
+12-23 19:10:08.572  6527  6571 I LMSTEST : wrong words: ZipVoice needs a sample spoken in English, with its English words written down. For an Arabic sample use Supertonic with OpenVoice.
+12-23 19:10:08.787  6527  6571 I LMSTEST : wrong words: ZipVoice needs a sample spoken in English, with its English words written down. For an Arabic sample use Supertonic with OpenVoice.
+12-23 19:10:12.646  6527  6571 I LMSTEST : recording
+12-23 19:10:19.536  6527  6571 I LMSTEST : draft shown
+12-23 19:10:20.370  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-speech-denoiser.cc:Java_com_k2fsa_sherpa_onnx_OfflineSpeechDenoiser_newFromAsset:30
+12-23 19:10:20.370  6527  6610 W sherpa-onnx: config:
+12-23 19:10:20.370  6527  6610 W sherpa-onnx: OfflineSpeechDenoiserConfig(model=OfflineSpeechDenoiserModelConfig(gtcrn=OfflineSpeechDenoiserGtcrnModelConfig(model="gtcrn.onnx"), dpdfnet=OfflineSpeechDenoiserDpdfNetModelConfig(model="", attenuation_limit_db=0), voxlock=OfflineSpeechDenoiserVoxLockModelConfig(enroll_model="", chunk_model="", voice_sample=""), num_threads=2, debug=False, provider="cpu"))
+12-23 19:10:21.231  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:10:21.231  6527  6610 W sherpa-onnx: config:
+12-23 19:10:21.231  6527  6610 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:10:24.295  6527  6571 I LMSTEST : noise and words done
+12-23 19:10:26.926  6527  6571 I LMSTEST : voice saved
+12-23 19:10:45.939  6527  6571 I LMSTEST : spoke error=null Stats(model=Supertonic 3, loadMs=807, firstMs=8234, workMs=16181, audioSec=10.59356, rate=22050, ramMb=762, threads=4, chars=91, device=CPU)
+12-23 19:11:07.839  6527  6571 I LMSTEST : recording
+12-23 19:11:14.693  6527  6571 I LMSTEST : draft shown
+12-23 19:11:15.502  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-speech-denoiser.cc:Java_com_k2fsa_sherpa_onnx_OfflineSpeechDenoiser_newFromAsset:30
+12-23 19:11:15.502  6527  6610 W sherpa-onnx: config:
+12-23 19:11:15.502  6527  6610 W sherpa-onnx: OfflineSpeechDenoiserConfig(model=OfflineSpeechDenoiserModelConfig(gtcrn=OfflineSpeechDenoiserGtcrnModelConfig(model="gtcrn.onnx"), dpdfnet=OfflineSpeechDenoiserDpdfNetModelConfig(model="", attenuation_limit_db=0), voxlock=OfflineSpeechDenoiserVoxLockModelConfig(enroll_model="", chunk_model="", voice_sample=""), num_threads=2, debug=False, provider="cpu"))
+12-23 19:11:16.380  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:11:16.383  6527  6610 W sherpa-onnx: config:
+12-23 19:11:16.383  6527  6610 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
+12-23 19:11:19.547  6527  6571 I LMSTEST : noise and words done
+12-23 19:11:22.176  6527  6571 I LMSTEST : voice saved
+12-23 19:11:24.712  6527  6610 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/csrc/offline-tts-zipvoice-impl.h:ComputeMelSpectrogram:579
+12-23 19:11:24.712  6527  6610 W sherpa-onnx: Creating a resampler:
+12-23 19:11:24.712  6527  6610 W sherpa-onnx:    in_sample_rate: 16000
+12-23 19:11:24.712  6527  6610 W sherpa-onnx:    output_sample_rate: 24000
+12-23 19:11:34.541  6527  6571 I LMSTEST : spoke error=null Stats(model=ZipVoice Distill, loadMs=2090, firstMs=11891, workMs=9579, audioSec=1.5852083, rate=24000, ramMb=945, threads=4, chars=29, device=CPU)
+12-23 19:11:40.580  6527  6571 I LMSTEST : recording
+12-23 19:11:47.559  6527  6571 I LMSTEST : draft shown
+12-23 19:11:50.974  6527  6571 I LMSTEST : voice saved
+12-23 19:12:04.325  6527  6571 I LMSTEST : spoke error=null Stats(model=Supertonic 3, loadMs=944, firstMs=5662, workMs=11311, audioSec=7.8187757, rate=22050, ramMb=761, threads=4, chars=106, device=CPU)
+12-23 19:12:54.158  7170  7295 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/voice-activity-detector.cc:Java_com_k2fsa_sherpa_onnx_Vad_newFromAsset:101
+12-23 19:12:54.158  7170  7295 W sherpa-onnx: config:
+12-23 19:12:54.158  7170  7295 W sherpa-onnx: VadModelConfig(silero_vad=SileroVadModelConfig(model="silero_vad.onnx", threshold=0.45, min_silence_duration=0.35, min_speech_duration=0.2, max_speech_duration=18, window_size=512, neg_threshold=-1), ten_vad=TenVadModelConfig(model="", threshold=0.5, min_silence_duration=0.25, min_speech_duration=0.25, max_speech_duration=5, window_size=256), sample_rate=16000, num_threads=1, provider="cpu", debug=False)
